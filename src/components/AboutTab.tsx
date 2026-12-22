@@ -1,6 +1,9 @@
+import { motion } from 'motion/react';
 import { Compass, ExternalLink, Info, Moon, Monitor, Sun } from 'lucide-react';
 import type { ThemeMode } from '../types';
 import { hapticSelect } from '../lib/telegram';
+
+const LENS_SPRING = { type: 'spring' as const, stiffness: 450, damping: 34, mass: 0.75 };
 
 interface AboutTabProps {
   themeMode: ThemeMode;
@@ -93,26 +96,40 @@ export function AboutTab({
                 { id: 'dark', label: 'Темна', Icon: Moon },
                 { id: 'system', label: 'Системна', Icon: Monitor },
               ] as const
-            ).map(({ id, label, Icon }) => (
-              <button
-                key={id}
-                type="button"
-                className={themeMode === id ? 'active' : ''}
-                onClick={() => {
-                  hapticSelect();
-                  onChangeTheme(id);
-                }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 5,
-                }}
-              >
-                <Icon size={14} />
-                {label}
-              </button>
-            ))}
+            ).map(({ id, label, Icon }) => {
+              const isActive = themeMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={isActive ? 'active' : ''}
+                  onClick={() => {
+                    hapticSelect();
+                    onChangeTheme(id);
+                  }}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="about-theme-lens"
+                      className="glass-lens"
+                      transition={LENS_SPRING}
+                    />
+                  )}
+                  <span
+                    className="lens-content"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 5,
+                    }}
+                  >
+                    <Icon size={14} />
+                    {label}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -128,19 +145,29 @@ export function AboutTab({
               { val: 0, label: '0 хв (перон)' },
               { val: 3, label: '+3 хв' },
               { val: 5, label: '+5 хв' },
-            ].map((opt) => (
-              <button
-                key={opt.val}
-                type="button"
-                className={bufferMin === opt.val ? 'active' : ''}
-                onClick={() => {
-                  hapticSelect();
-                  onChangeBuffer(opt.val);
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
+            ].map((opt) => {
+              const isActive = bufferMin === opt.val;
+              return (
+                <button
+                  key={opt.val}
+                  type="button"
+                  className={isActive ? 'active' : ''}
+                  onClick={() => {
+                    hapticSelect();
+                    onChangeBuffer(opt.val);
+                  }}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="about-buffer-lens"
+                      className="glass-lens"
+                      transition={LENS_SPRING}
+                    />
+                  )}
+                  <span className="lens-content">{opt.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

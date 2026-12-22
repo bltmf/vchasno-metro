@@ -62,7 +62,7 @@
   --line-1: #d32c33;
   --line-2: #0d79af;
   --line-3: #00914d;
-  --font-sans: 'Rubik', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --radius-xl: 24px;
   --radius-lg: 20px;
   --radius-md: 15px;
@@ -105,6 +105,7 @@ input {
   position: absolute;
   border-radius: 50%;
   filter: blur(74px);
+  will-change: transform;
 }
 
 .ambient-orb.orb-1 {
@@ -113,6 +114,7 @@ input {
   top: -70px;
   left: -60px;
   background: var(--orb-1);
+  animation: orbDrift1 22s ease-in-out infinite alternate;
 }
 
 .ambient-orb.orb-2 {
@@ -121,6 +123,7 @@ input {
   top: 22%;
   right: -100px;
   background: var(--orb-2);
+  animation: orbDrift2 26s ease-in-out infinite alternate;
 }
 
 .ambient-orb.orb-3 {
@@ -129,6 +132,44 @@ input {
   bottom: 6%;
   left: -50px;
   background: var(--orb-3);
+  animation: orbDrift3 24s ease-in-out infinite alternate;
+}
+
+@keyframes orbDrift1 {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(26px, 20px, 0) scale(1.08); }
+}
+
+@keyframes orbDrift2 {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-24px, 28px, 0) scale(1.06); }
+}
+
+@keyframes orbDrift3 {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(22px, -24px, 0) scale(1.09); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb {
+    animation: none !important;
+  }
+}
+
+/* Shared sliding Liquid Glass lens inside tabs/segmented pills */
+.glass-lens {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--glass-bg-active);
+  box-shadow: var(--glass-specular), 0 4px 14px rgba(0, 0, 0, 0.12);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.lens-content {
+  position: relative;
+  z-index: 1;
 }
 
 .app-shell {
@@ -411,6 +452,7 @@ input {
 }
 
 .dual-time-half {
+  position: relative;
   border-radius: 15px;
   padding: 11px 12px;
   background: transparent;
@@ -420,20 +462,16 @@ input {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
-}
-
-.dual-time-half:active {
-  transform: scale(0.98);
+  transition: color 0.18s ease;
 }
 
 .dual-time-half.active {
-  background: var(--glass-bg-active);
   color: var(--text-primary);
-  box-shadow: var(--glass-specular), 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 .dual-time-title {
+  position: relative;
+  z-index: 1;
   font-size: 11.5px;
   font-weight: 600;
   display: flex;
@@ -446,10 +484,13 @@ input {
 }
 
 .dual-time-clock {
+  position: relative;
+  z-index: 1;
   font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 }
 
 .dual-time-half:not(.active) .dual-time-clock {
@@ -690,30 +731,30 @@ input {
 }
 
 .alt-tab {
+  position: relative;
   background: var(--glass-bg-inner);
   border-radius: 13px;
   padding: 9px 6px;
   text-align: center;
   cursor: pointer;
   color: var(--text-primary);
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.alt-tab.selected {
-  background: var(--glass-bg-active);
-  box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .alt-tab-tag {
+  position: relative;
+  z-index: 1;
   font-size: 10.5px;
   color: var(--text-secondary);
   font-weight: 600;
 }
 
 .alt-tab-time {
-  font-size: 13.5px;
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
   font-weight: 700;
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 
 .hero-summary {
@@ -734,6 +775,7 @@ input {
   font-size: 30px;
   font-weight: 700;
   letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
 }
 
 .hero-delta {
@@ -796,6 +838,7 @@ input {
   align-items: center;
   font-size: 14.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .leg-meta {
@@ -1062,6 +1105,7 @@ input {
 }
 
 .nav-tab {
+  position: relative;
   background: transparent;
   color: var(--text-muted);
   padding: 8px 4px;
@@ -1070,16 +1114,14 @@ input {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: color 0.18s ease;
 }
 
 .nav-tab.active {
   color: var(--text-primary);
-  background: var(--glass-bg-active);
-  box-shadow: var(--glass-specular);
 }
 
 /* Segmented pills inside About tab */
@@ -1091,19 +1133,19 @@ input {
 }
 
 .pill-toggle button {
+  position: relative;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   padding: 8px 10px;
   border-radius: 10px;
   cursor: pointer;
+  transition: color 0.18s ease;
 }
 
 .pill-toggle button.active {
-  background: var(--glass-bg-active);
   color: var(--text-primary);
-  box-shadow: var(--glass-specular);
 }
 
 /* Map viewer */

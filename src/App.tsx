@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { CalendarClock, Info, Map as MapIcon, Monitor, Moon, Sun } from 'lucide-react';
 import type { DayType, ScheduleData, TabId, ThemeMode } from './types';
 import {
@@ -13,6 +14,8 @@ import {
 import { PlanTab } from './components/PlanTab';
 import { MapTab } from './components/MapTab';
 import { AboutTab } from './components/AboutTab';
+
+const DOCK_SPRING = { type: 'spring' as const, stiffness: 440, damping: 32, mass: 0.78 };
 
 function getTodayDate(): Date {
   const n = new Date();
@@ -99,8 +102,14 @@ export function App() {
 
   const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
 
+  const navItems: Array<{ id: TabId; label: string; Icon: typeof CalendarClock }> = [
+    { id: 'route', label: 'Спланувати', Icon: CalendarClock },
+    { id: 'map', label: 'Схема', Icon: MapIcon },
+    { id: 'about', label: 'Про проєкт', Icon: Info },
+  ];
+
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* Subtle atmospheric orbs so Liquid Glass blurs softly */}
       <div className="ambient-bg" aria-hidden="true">
         <div className="ambient-orb orb-1" />
@@ -111,100 +120,122 @@ export function App() {
       <div className="app-shell">
         <header className="app-header">
           <div className="brand">
-            <div className="brand-mark" aria-hidden="true">
+            <motion.div
+              className="brand-mark"
+              aria-hidden="true"
+              whileTap={{ scale: 0.92 }}
+              transition={DOCK_SPRING}
+            >
               <img
                 src={`${import.meta.env.BASE_URL}logo.png`}
                 alt="Вчасно"
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
-            </div>
+            </motion.div>
             <div className="brand-title">Вчасно</div>
           </div>
 
-          <button
+          <motion.button
             type="button"
             className="icon-btn"
             onClick={cycleTheme}
+            whileTap={{ scale: 0.9 }}
             title={`Тема: ${themeMode}`}
             aria-label="Перемкнути тему"
           >
-            <ThemeIcon size={17} />
-          </button>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={themeMode}
+                initial={{ opacity: 0, rotate: -35, scale: 0.7 }}
+                animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                exit={{ opacity: 0, rotate: 35, scale: 0.7 }}
+                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                style={{ display: 'inline-flex' }}
+              >
+                <ThemeIcon size={17} />
+              </motion.span>
+            </AnimatePresence>
+          </motion.button>
         </header>
 
         <main className="app-content">
-          {activeTab === 'route' &&
-            (scheduleData ? (
-              <PlanTab
-                data={scheduleData}
-                selectedDate={selectedDate}
-                onChangeDate={setSelectedDate}
-                dayType={dayType}
-                bufferMin={bufferMin}
-                onCycleBuffer={handleCycleBuffer}
-              />
-            ) : (
-              <div
-                className="glass-card"
-                style={{ textAlign: 'center', color: 'var(--text-secondary)' }}
-              >
-                Завантаження розкладу...
-              </div>
-            ))}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeTab === 'route' &&
+                (scheduleData ? (
+                  <PlanTab
+                    data={scheduleData}
+                    selectedDate={selectedDate}
+                    onChangeDate={setSelectedDate}
+                    dayType={dayType}
+                    bufferMin={bufferMin}
+                    onCycleBuffer={handleCycleBuffer}
+                  />
+                ) : (
+                  <div
+                    className="glass-card"
+                    style={{ textAlign: 'center', color: 'var(--text-secondary)' }}
+                  >
+                    Завантаження розкладу...
+                  </div>
+                ))}
 
-          {activeTab === 'map' && <MapTab />}
+              {activeTab === 'map' && <MapTab />}
 
-          {activeTab === 'about' && (
-            <AboutTab
-              themeMode={themeMode}
-              onChangeTheme={handleChangeTheme}
-              bufferMin={bufferMin}
-              onChangeBuffer={handleChangeBuffer}
-              updatedAt={scheduleData?.updatedAt}
-            />
-          )}
+              {activeTab === 'about' && (
+                <AboutTab
+                  themeMode={themeMode}
+                  onChangeTheme={handleChangeTheme}
+                  bufferMin={bufferMin}
+                  onChangeBuffer={handleChangeBuffer}
+                  updatedAt={scheduleData?.updatedAt}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         <nav className="bottom-nav" aria-label="Основна навігація">
           <div className="bottom-nav-inner">
-            <button
-              type="button"
-              className={`nav-tab ${activeTab === 'route' ? 'active' : ''}`}
-              onClick={() => {
-                hapticSelect();
-                setActiveTab('route');
-              }}
-            >
-              <CalendarClock size={19} />
-              <span>Спланувати</span>
-            </button>
-
-            <button
-              type="button"
-              className={`nav-tab ${activeTab === 'map' ? 'active' : ''}`}
-              onClick={() => {
-                hapticSelect();
-                setActiveTab('map');
-              }}
-            >
-              <MapIcon size={19} />
-              <span>Схема</span>
-            </button>
-
-            <button
-              type="button"
-              className={`nav-tab ${activeTab === 'about' ? 'active' : ''}`}
-              onClick={() => {
-                hapticSelect();
-                setActiveTab('about');
-              }}
-            >
-              <Info size={19} />
-              <span>Про проєкт</span>
-            </button>
+            {navItems.map(({ id, label, Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <motion.button
+                  key={id}
+                  type="button"
+                  whileTap={{ scale: 0.94 }}
+                  className={`nav-tab ${isActive ? 'active' : ''}`}
+                  onClick={() => {
+                    if (activeTab !== id) hapticSelect();
+                    setActiveTab(id);
+                  }}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="dock-lens"
+                      className="glass-lens"
+                      transition={DOCK_SPRING}
+                    />
+                  )}
+                  <span
+                    className="lens-content"
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}
+                  >
+                    <Icon size={19} />
+                    <span>{label}</span>
+                  </span>
+                </motion.button>
+              );
+            })}
           </div>
         </nav>
       </div>
-    </>
+    </MotionConfig>
   );
 }
