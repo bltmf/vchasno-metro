@@ -234,10 +234,7 @@ export function PlanTab({
                           transition={LENS_SPRING}
                         />
                       )}
-                      <div className="alt-tab-tag">{label}</div>
-                      <div className="alt-tab-time">
-                        {formatMin(opt.enterLobbyMin)} → {formatMin(opt.exitSurfaceMin)}
-                      </div>
+                      <div className="alt-tab-label">{label}</div>
                     </motion.button>
                   );
                 })}
@@ -252,20 +249,30 @@ export function PlanTab({
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.16, ease: EASE_OUT }}
               >
-                <div className="hero-summary">
-                  <div>
-                    <div className="hero-enter-label">
-                      {activeTrip.clampedTo22Close
-                        ? 'Зайти у вестибюль до'
-                        : bufferMin > 0
-                          ? 'Зайти у вестибюль о'
-                          : 'Посадка у вагон о'}
+                <div className="hero-summary-block">
+                  <div className="hero-summary">
+                    <div>
+                      <div className="hero-enter-label">
+                        {activeTrip.clampedTo22Close
+                          ? 'Зайти у вестибюль до'
+                          : bufferMin > 0
+                            ? 'Зайти у вестибюль'
+                            : 'Посадка у вагон'}
+                      </div>
+                      <div className="hero-enter-time">{formatMin(activeTrip.enterLobbyMin)}</div>
                     </div>
-                    <div className="hero-enter-time">{formatMin(activeTrip.enterLobbyMin)}</div>
+
+                    <div style={{ textAlign: 'right' }}>
+                      <div className="hero-enter-label">
+                        {bufferMin > 0 ? 'Вихід на поверхню' : 'Прибуття'}
+                      </div>
+                      <div className="hero-enter-time">{formatMin(activeTrip.exitSurfaceMin)}</div>
+                    </div>
                   </div>
 
-                  <div style={{ textAlign: 'right' }}>
-                    {timeMode === 'arriveBy' ? (
+                  <div className="hero-meta-row">
+                    <span className="hero-delta">У дорозі {activeTrip.totalMinutes} хв</span>
+                    {timeMode === 'arriveBy' && (
                       <span
                         className={`hero-delta ${activeTrip.deltaFromTargetMin <= 0 ? 'ontime' : 'late'}`}
                       >
@@ -275,13 +282,7 @@ export function PlanTab({
                             ? `Запас ${Math.abs(activeTrip.deltaFromTargetMin)} хв`
                             : `Пізніше на +${activeTrip.deltaFromTargetMin} хв`}
                       </span>
-                    ) : (
-                      <span className="hero-delta">У дорозі {activeTrip.totalMinutes} хв</span>
                     )}
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6 }}>
-                      На виході о <strong>{formatMin(activeTrip.exitSurfaceMin)}</strong> ·{' '}
-                      {activeTrip.totalMinutes} хв
-                    </div>
                   </div>
                 </div>
 
@@ -308,6 +309,11 @@ export function PlanTab({
                 <div className="timeline">
                   {activeTrip.legs.map((leg, i) => {
                     const prevTransfer = i > 0 ? activeTrip.transfers[i - 1] : null;
+                    const transferTotalMin = prevTransfer
+                      ? prevTransfer.walkMinutes + prevTransfer.waitMinutes
+                      : 0;
+                    const legDurationMin = leg.arriveMin - leg.departMin;
+
                     return (
                       <motion.div
                         key={`${leg.line.id}-${i}`}
@@ -319,11 +325,7 @@ export function PlanTab({
                         {prevTransfer && (
                           <div className="transfer-pill">
                             <span>
-                              Пересадка {prevTransfer.fromStation.name} →{' '}
-                              {prevTransfer.toStation.name} ({prevTransfer.walkMinutes} хв)
-                            </span>
-                            <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
-                              очікування: <strong>{prevTransfer.waitMinutes} хв</strong>
+                              Пересадка: <strong>{transferTotalMin} хв</strong>
                             </span>
                           </div>
                         )}
@@ -335,15 +337,11 @@ export function PlanTab({
                               <span>{leg.fromStation.name}</span>
                               <span>{formatMin(leg.departMin)}</span>
                             </div>
-                            <div className="leg-meta">
-                              Лінія {leg.line.number} · у напрямку «{leg.directionTerminal.name}» (
-                              {leg.stopsCount}{' '}
-                              {leg.stopsCount === 1
-                                ? 'перегін'
-                                : leg.stopsCount < 5
-                                  ? 'перегони'
-                                  : 'перегонів'}
-                              , {leg.arriveMin - leg.departMin} хв)
+                            <div className="leg-meta-row">
+                              <span className="leg-meta">
+                                у напрямку «{leg.directionTerminal.name}»
+                              </span>
+                              <span className="leg-duration">{legDurationMin} хв</span>
                             </div>
                             <div className="leg-row">
                               <span>{leg.toStation.name}</span>

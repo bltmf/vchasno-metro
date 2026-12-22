@@ -428,25 +428,33 @@ function buildAllCandidateTrips(
   );
 
   // Annotate 2-transfer options with how many minutes they save vs the same/nearest 1-transfer option
+  const LINE_ACCUSATIVE: Record<string, string> = {
+    'kholodnohirsko-zavodska': 'Холодногірсько-заводську лінію',
+    saltivska: 'Салтівську лінію',
+    oleksiivska: 'Олексіївську лінію',
+  };
+
   const directByDep = new Map<number, TripOption>();
   for (const opt of oneTransfer) directByDep.set(opt.boardFirstTrainMin, opt);
 
   for (const opt2 of twoTransfer) {
+    const midLineId = opt2.legs[1]?.line.id ?? '';
+    const midLineAcc = LINE_ACCUSATIVE[midLineId] ?? 'іншу лінію';
+
     const directSameTrain = directByDep.get(opt2.boardFirstTrainMin);
     if (directSameTrain && opt2.exitSurfaceMin < directSameTrain.exitSurfaceMin) {
       const saved = directSameTrain.exitSurfaceMin - opt2.exitSurfaceMin;
-      const midLineName = opt2.legs[1]?.line.shortName ?? 'іншу лінію';
-      const directHub = directSameTrain.transfers[0]?.fromStation.name ?? '1 пересадку';
-      opt2.smartHint = `Через ${midLineName} швидше на ${saved} хв, ніж через «${directHub}»`;
+      const directHub = directSameTrain.transfers[0]?.fromStation.name;
+      opt2.smartHint = directHub
+        ? `Через ${midLineAcc} швидше на ${saved} хв, ніж через ст. «${directHub}»`
+        : `Через ${midLineAcc} швидше на ${saved} хв`;
     } else if (opt2.legs.length === 3) {
-      // Compare against earliest 1-transfer arriving >= opt2 leaving at/after opt2
       const directComparable = oneTransfer.find(
         (d) => d.enterLobbyMin <= opt2.enterLobbyMin && d.exitSurfaceMin > opt2.exitSurfaceMin
       );
       if (directComparable) {
         const saved = directComparable.exitSurfaceMin - opt2.exitSurfaceMin;
-        const midLineName = opt2.legs[1]?.line.shortName ?? 'іншу лінію';
-        opt2.smartHint = `Через ${midLineName} швидше на ${saved} хв (2 пересадки)`;
+        opt2.smartHint = `Через ${midLineAcc} швидше на ${saved} хв (2 пересадки)`;
       }
     }
   }

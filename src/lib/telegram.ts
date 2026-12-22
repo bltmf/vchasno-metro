@@ -3,6 +3,7 @@ interface TelegramWebApp {
   colorScheme?: 'light' | 'dark';
   ready: () => void;
   expand: () => void;
+  disableVerticalSwipes?: () => void;
   setHeaderColor?: (color: string) => void;
   setBackgroundColor?: (color: string) => void;
   setBottomBarColor?: (color: string) => void;
@@ -39,6 +40,7 @@ export function initTelegramApp(): void {
   try {
     tg.ready();
     tg.expand();
+    tg.disableVerticalSwipes?.();
   } catch {
     // Ignore in plain browser preview
   }
