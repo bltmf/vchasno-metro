@@ -5,10 +5,18 @@ import { hapticSelect } from '../lib/telegram';
 interface AboutTabProps {
   themeMode: ThemeMode;
   onChangeTheme: (mode: ThemeMode) => void;
+  bufferMin: number;
+  onChangeBuffer: (val: number) => void;
   updatedAt?: string;
 }
 
-export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps) {
+export function AboutTab({
+  themeMode,
+  onChangeTheme,
+  bufferMin,
+  onChangeBuffer,
+  updatedAt,
+}: AboutTabProps) {
   const formattedDate = updatedAt
     ? new Date(updatedAt).toLocaleDateString('uk-UA', {
         day: '2-digit',
@@ -20,13 +28,13 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Concept showcase card */}
-      <div className="card">
+      <div className="glass-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
           <div
             style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
+              width: 38,
+              height: 38,
+              borderRadius: 12,
               background: 'var(--accent-soft)',
               color: 'var(--accent-primary)',
               display: 'flex',
@@ -44,10 +52,17 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
           </div>
         </div>
 
-        <p style={{ margin: '0 0 12px', fontSize: 13.5, lineHeight: 1.48, color: 'var(--text-secondary)' }}>
+        <p
+          style={{
+            margin: '0 0 12px',
+            fontSize: 13.5,
+            lineHeight: 1.5,
+            color: 'var(--text-secondary)',
+          }}
+        >
           «Вчасно» створено у візуальній системі концепту оновленої навігації Харківського
-          метрополітену: чиста геометрія ліній, тепла палітра, власні піктограми для кожної з 30
-          станцій, інклюзивність та зручні пересадки на наземний транспорт.
+          метрополітену: чиста геометрія ліній, власні піктограми для кожної з 30 станцій,
+          інклюзивність та зручні пересадки на наземний транспорт.
         </p>
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -56,13 +71,7 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
             target="_blank"
             rel="noreferrer"
             className="chip-btn"
-            style={{
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '8px 12px',
-            }}
+            style={{ textDecoration: 'none' }}
           >
             Автор проєкту (@BLTMF)
             <ExternalLink size={13} />
@@ -70,46 +79,87 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
         </div>
       </div>
 
-      {/* Theme switcher card */}
-      <div className="card">
-        <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 10 }}>Тема оформлення</div>
-        <div
-          className="pill-toggle"
-          style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}
-        >
-          {(
-            [
-              { id: 'light', label: 'Світла', Icon: Sun },
-              { id: 'dark', label: 'Темна', Icon: Moon },
-              { id: 'system', label: 'Системна', Icon: Monitor },
-            ] as const
-          ).map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className={themeMode === id ? 'active' : ''}
-              onClick={() => {
-                hapticSelect();
-                onChangeTheme(id);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 5,
-                padding: '8px 6px',
-              }}
-            >
-              <Icon size={14} />
-              {label}
-            </button>
-          ))}
+      {/* Theme & Buffer settings */}
+      <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>Тема оформлення</div>
+          <div
+            className="pill-toggle"
+            style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}
+          >
+            {(
+              [
+                { id: 'light', label: 'Світла', Icon: Sun },
+                { id: 'dark', label: 'Темна', Icon: Moon },
+                { id: 'system', label: 'Системна', Icon: Monitor },
+              ] as const
+            ).map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={themeMode === id ? 'active' : ''}
+                onClick={() => {
+                  hapticSelect();
+                  onChangeTheme(id);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                }}
+              >
+                <Icon size={14} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>
+            Запас часу на вестибюль та ескалатор
+          </div>
+          <div
+            className="pill-toggle"
+            style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}
+          >
+            {[
+              { val: 0, label: '0 хв (перон)' },
+              { val: 3, label: '+3 хв' },
+              { val: 5, label: '+5 хв' },
+            ].map((opt) => (
+              <button
+                key={opt.val}
+                type="button"
+                className={bufferMin === opt.val ? 'active' : ''}
+                onClick={() => {
+                  hapticSelect();
+                  onChangeBuffer(opt.val);
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Schedule status & disclaimer */}
-      <div className="card" style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 6 }}>
+      <div
+        className="glass-card"
+        style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.48 }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 6,
+            fontWeight: 600,
+            color: 'var(--text-primary)',
+            marginBottom: 6,
+          }}
+        >
           <Info size={15} />
           Джерело розкладу та застереження
         </div>

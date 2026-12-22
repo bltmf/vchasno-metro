@@ -56,8 +56,8 @@ export function getSystemColorScheme(): 'light' | 'dark' {
 export function syncTelegramChromeColors(resolvedTheme: 'light' | 'dark'): void {
   const tg = getTg();
   if (!tg) return;
-  const appBg = resolvedTheme === 'dark' ? '#1D1D21' : '#EFEEE0';
-  const barBg = resolvedTheme === 'dark' ? '#28282D' : '#FDFDF3';
+  const appBg = resolvedTheme === 'dark' ? '#1B1B1F' : '#EEEDE0';
+  const barBg = resolvedTheme === 'dark' ? '#1B1B1F' : '#EEEDE0';
   try {
     tg.setHeaderColor?.(appBg);
     tg.setBackgroundColor?.(appBg);
