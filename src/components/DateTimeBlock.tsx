@@ -1,11 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Calendar as CalendarIcon,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
-  Clock,
   Flag,
   Play,
   X,
@@ -37,6 +34,10 @@ const MONTHS_UA = [
   'Листопад',
   'Грудень',
 ];
+
+const METRO_OPEN_MIN = 5 * 60 + 30; // 05:30
+const DEPART_MAX_MIN = 22 * 60; // 22:00
+const ARRIVE_MAX_MIN = 23 * 60 + 59; // 23:59
 
 function stripTime(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -72,20 +73,53 @@ function formatDateHeading(date: Date, today: Date): string {
   });
 }
 
-function getCurrentTimePlus(addMin: number): string {
-  const d = new Date(Date.now() + addMin * 60_000);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+function nowMinutes(): number {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
 }
 
-function parseHHMM(val: string): { h: number; m: number } {
+function minutesToHHMM(total: number): string {
+  const clamped = Math.max(0, Math.min(1439, Math.round(total)));
+  const h = Math.floor(clamped / 60);
+  const m = clamped % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function hhmmToMinutes(val: string): number {
   const [hStr, mStr] = val.split(':');
-  return { h: Number(hStr) || 0, m: Number(mStr) || 0 };
+  const h = Math.max(0, Math.min(23, Number(hStr) || 0));
+  const m = Math.max(0, Math.min(59, Number(mStr) || 0));
+  return h * 60 + m;
 }
 
-function formatHHMM(h: number, m: number): string {
-  const nh = ((h % 24) + 24) % 24;
-  const nm = ((m % 60) + 60) % 60;
-  return `${String(nh).padStart(2, '0')}:${String(nm).padStart(2, '0')}`;
+/** Formats raw digits typed on numeric keyboard into clean HH:MM */
+function formatTypedTime(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+function finalizeTypedTime(raw: string, fallback: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return fallback;
+
+  let h = 0;
+  let m = 0;
+  if (digits.length <= 2) {
+    h = Number(digits);
+    m = 0;
+  } else if (digits.length === 3) {
+    // e.g. "930" -> 09:30
+    h = Number(digits.slice(0, 1));
+    m = Number(digits.slice(1, 3));
+  } else {
+    h = Number(digits.slice(0, 2));
+    m = Number(digits.slice(2, 4));
+  }
+
+  h = Math.max(0, Math.min(23, h));
+  m = Math.max(0, Math.min(59, m));
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 export function DateTimeBlock({
@@ -97,60 +131,112 @@ export function DateTimeBlock({
   onChangeTimeModeAndValue,
 }: DateTimeBlockProps) {
   const today = stripTime(new Date());
+  const isToday = isSameDay(selectedDate, today);
+
   const [calOpen, setCalOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState<Date>(
     new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
   );
 
-  const [timeModalMode, setTimeModalMode] = useState<TimeMode | null>(null);
-  const [draftTime, setDraftTime] = useState<string>(targetTime);
+  // Inline expansion state for the dual time control
+  const [timeExpanded, setTimeExpanded] = useState(false);
+  const [inputText, setInputText] = useState(targetTime);
+  const [isEditingText, setIsEditingText] = useState(false);
+
+  const timeCardRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isEditingText) setInputText(targetTime);
+  }, [targetTime, isEditingText]);
+
+  // Collapse time drawer when tapping outside
+  useEffect(() => {
+    if (!timeExpanded) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (timeCardRef.current && !timeCardRef.current.contains(e.target as Node)) {
+        setTimeExpanded(false);
+        inputRef.current?.blur();
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [timeExpanded]);
+
+  // Compute slider [min, max] cleanly
+  const currentMin = nowMinutes();
+  const sliderMax = timeMode === 'departAt' ? DEPART_MAX_MIN : ARRIVE_MAX_MIN;
+  const todayAfterDepartClose = isToday && timeMode === 'departAt' && currentMin >= DEPART_MAX_MIN;
+  const sliderMin = isToday
+    ? todayAfterDepartClose
+      ? METRO_OPEN_MIN
+      : Math.min(currentMin, sliderMax)
+    : METRO_OPEN_MIN;
+
+  const currentValMin = hhmmToMinutes(targetTime);
+  const sliderVal = Math.max(sliderMin, Math.min(sliderMax, currentValMin));
+  const sliderPct =
+    sliderMax > sliderMin ? ((sliderVal - sliderMin) / (sliderMax - sliderMin)) * 100 : 100;
 
   const openCalendar = () => {
     hapticSelect();
+    setTimeExpanded(false);
     setViewMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
     setCalOpen(true);
   };
 
-  const openTimeModal = (mode: TimeMode) => {
+  const handleHalfClick = (mode: TimeMode) => {
     hapticSelect();
-    // Immediately switch mode on tap (mutually exclusive) and open picker
-    const initial =
-      mode !== timeMode && mode === 'departAt' && isSameDay(selectedDate, today)
-        ? getCurrentTimePlus(0)
-        : targetTime;
-    onChangeTimeModeAndValue(mode, initial);
-    setDraftTime(initial);
-    setTimeModalMode(mode);
+    if (mode === timeMode) {
+      setTimeExpanded((prev) => !prev);
+      return;
+    }
+
+    // Switching mode: keep value clamped inside new mode's sensible range
+    const nextMax = mode === 'departAt' ? DEPART_MAX_MIN : ARRIVE_MAX_MIN;
+    let nextTime = targetTime;
+    if (mode === 'departAt' && isToday && currentMin < DEPART_MAX_MIN) {
+      nextTime = minutesToHHMM(currentMin);
+    } else if (hhmmToMinutes(targetTime) > nextMax) {
+      nextTime = minutesToHHMM(nextMax);
+    }
+    onChangeTimeModeAndValue(mode, nextTime);
+    setTimeExpanded(true);
   };
 
-  // Build calendar cells for viewMonth (Monday-first)
+  const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const m = Number(e.target.value);
+    const next = minutesToHHMM(m);
+    setInputText(next);
+    onChangeTimeModeAndValue(timeMode, next);
+  };
+
+  const handleNowClick = () => {
+    hapticImpact('light');
+    const nowStr = minutesToHHMM(nowMinutes());
+    setInputText(nowStr);
+    onChangeTimeModeAndValue(timeMode, nowStr);
+  };
+
+  const commitTypedInput = () => {
+    const normalized = finalizeTypedTime(inputText, targetTime);
+    setIsEditingText(false);
+    setInputText(normalized);
+    onChangeTimeModeAndValue(timeMode, normalized);
+  };
+
+  // Calendar grid (Monday-first)
   const year = viewMonth.getFullYear();
   const month = viewMonth.getMonth();
   const firstOfMonth = new Date(year, month, 1);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const startOffset = (firstOfMonth.getDay() + 6) % 7; // Mon=0 .. Sun=6
+  const startOffset = (firstOfMonth.getDay() + 6) % 7;
   const cells: Array<Date | null> = [];
   for (let i = 0; i < startOffset; i++) cells.push(null);
   for (let day = 1; day <= daysInMonth; day++) cells.push(new Date(year, month, day));
 
   const canGoPrevMonth =
     year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth());
-
-  const { h: draftH, m: draftM } = parseHHMM(draftTime);
-
-  const adjustDraft = (dh: number, dm: number) => {
-    hapticSelect();
-    const total = ((draftH * 60 + draftM + dh * 60 + dm) % 1440 + 1440) % 1440;
-    const next = formatHHMM(Math.floor(total / 60), total % 60);
-    setDraftTime(next);
-    if (timeModalMode) onChangeTimeModeAndValue(timeModalMode, next);
-  };
-
-  const applyPreset = (val: string) => {
-    hapticImpact('light');
-    setDraftTime(val);
-    if (timeModalMode) onChangeTimeModeAndValue(timeModalMode, val);
-  };
 
   return (
     <>
@@ -168,35 +254,110 @@ export function DateTimeBlock({
         <span className="day-badge">{dayType === 'weekday' ? 'Будній' : 'Вихідний'}</span>
       </button>
 
-      {/* 2. Dual mutually-exclusive time mode + time button */}
-      <div className="dual-time-pill" role="group" aria-label="Режим розрахунку та час">
-        <button
-          type="button"
-          className={`dual-time-half ${timeMode === 'departAt' ? 'active' : ''}`}
-          onClick={() => openTimeModal('departAt')}
-        >
-          <span className="dual-time-title">
-            <Play size={11} />
-            Виїхати о
-          </span>
-          <span className="dual-time-clock">
-            {timeMode === 'departAt' ? targetTime : 'Обрати час'}
-          </span>
-        </button>
+      {/* 2. Expandable dual mutually-exclusive time card */}
+      <div
+        ref={timeCardRef}
+        className={`dual-time-card ${timeExpanded ? 'is-expanded' : ''}`}
+        role="group"
+        aria-label="Режим розрахунку та час"
+      >
+        <div className="dual-time-row">
+          <button
+            type="button"
+            className={`dual-time-half ${timeMode === 'departAt' ? 'active' : ''}`}
+            onClick={() => handleHalfClick('departAt')}
+          >
+            <span className="dual-time-title">
+              <Play size={11} />
+              Виїхати о
+            </span>
+            <span className="dual-time-clock">
+              {timeMode === 'departAt' ? targetTime : 'Обрати час'}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          className={`dual-time-half ${timeMode === 'arriveBy' ? 'active' : ''}`}
-          onClick={() => openTimeModal('arriveBy')}
-        >
-          <span className="dual-time-title">
-            <Flag size={11} />
-            Прибути до
-          </span>
-          <span className="dual-time-clock">
-            {timeMode === 'arriveBy' ? targetTime : 'Обрати час'}
-          </span>
-        </button>
+          <button
+            type="button"
+            className={`dual-time-half ${timeMode === 'arriveBy' ? 'active' : ''}`}
+            onClick={() => handleHalfClick('arriveBy')}
+          >
+            <span className="dual-time-title">
+              <Flag size={11} />
+              Прибути до
+            </span>
+            <span className="dual-time-clock">
+              {timeMode === 'arriveBy' ? targetTime : 'Обрати час'}
+            </span>
+          </button>
+        </div>
+
+        {/* Inline Liquid Glass expanded drawer */}
+        {timeExpanded && (
+          <div className="time-drawer">
+            <div className="time-drawer-top">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  commitTypedInput();
+                  inputRef.current?.blur();
+                }}
+              >
+                <input
+                  ref={inputRef}
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9:]*"
+                  maxLength={5}
+                  enterKeyHint="done"
+                  aria-label="Введіть час у форматі ГГ:ХХ"
+                  className="time-single-input"
+                  value={inputText}
+                  onFocus={(e) => {
+                    hapticSelect();
+                    setIsEditingText(true);
+                    e.currentTarget.select();
+                  }}
+                  onChange={(e) => {
+                    const formatted = formatTypedTime(e.target.value);
+                    setInputText(formatted);
+                    if (formatted.length === 5) {
+                      const normalized = finalizeTypedTime(formatted, targetTime);
+                      onChangeTimeModeAndValue(timeMode, normalized);
+                    }
+                  }}
+                  onBlur={commitTypedInput}
+                />
+              </form>
+
+              <button type="button" className="now-glass-btn" onClick={handleNowClick}>
+                Зараз
+              </button>
+            </div>
+
+            <div className="time-slider-wrap">
+              <input
+                type="range"
+                className="glass-slider"
+                min={sliderMin}
+                max={sliderMax}
+                step={1}
+                value={sliderVal}
+                onChange={handleSliderChange}
+                style={{
+                  background: `linear-gradient(to right, var(--slider-fill) 0%, var(--slider-fill) ${sliderPct}%, var(--glass-bg-inner) ${sliderPct}%, var(--glass-bg-inner) 100%)`,
+                }}
+                aria-label="Повзунок вибору часу"
+              />
+              <div className="time-slider-labels">
+                <span>{minutesToHHMM(sliderMin)}</span>
+                {todayAfterDepartClose && (
+                  <span style={{ opacity: 0.85 }}>Вхід сьогодні до 22:00</span>
+                )}
+                <span>{minutesToHHMM(sliderMax)}</span>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Calendar Glass Modal */}
@@ -277,7 +438,7 @@ export function DateTimeBlock({
               {cells.map((cell, idx) => {
                 if (!cell) return <div key={`empty-${idx}`} />;
                 const isPast = cell < today;
-                const isToday = isSameDay(cell, today);
+                const isTodayCell = isSameDay(cell, today);
                 const isSel = isSameDay(cell, selectedDate);
                 const dow = cell.getDay();
                 const isWeekend = dow === 0 || dow === 6;
@@ -287,7 +448,7 @@ export function DateTimeBlock({
                     key={cell.toISOString()}
                     type="button"
                     disabled={isPast}
-                    className={`cal-day ${isSel ? 'selected' : ''} ${isToday ? 'today' : ''} ${
+                    className={`cal-day ${isSel ? 'selected' : ''} ${isTodayCell ? 'today' : ''} ${
                       isWeekend ? 'is-weekend' : ''
                     }`}
                     onClick={() => {
@@ -306,158 +467,6 @@ export function DateTimeBlock({
               Для обраної дати діятиме:{' '}
               <strong>{dayType === 'weekday' ? 'будній графік' : 'графік вихідного дня'}</strong>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Time Picker Glass Modal */}
-      {timeModalMode && (
-        <div className="modal-backdrop" onClick={() => setTimeModalMode(null)}>
-          <div className="modal-glass" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <span className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                <Clock size={17} />
-                {timeModalMode === 'arriveBy' ? 'Прибути до' : 'Виїхати о'}
-              </span>
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={() => setTimeModalMode(null)}
-                aria-label="Закрити"
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            <div className="time-stepper-wrap">
-              <div className="time-col">
-                <button
-                  type="button"
-                  className="time-step-btn"
-                  onClick={() => adjustDraft(1, 0)}
-                  aria-label="+1 година"
-                >
-                  <ChevronUp size={20} />
-                </button>
-                <div className="time-digit-box">{String(draftH).padStart(2, '0')}</div>
-                <button
-                  type="button"
-                  className="time-step-btn"
-                  onClick={() => adjustDraft(-1, 0)}
-                  aria-label="-1 година"
-                >
-                  <ChevronDown size={20} />
-                </button>
-              </div>
-
-              <span className="time-colon">:</span>
-
-              <div className="time-col">
-                <button
-                  type="button"
-                  className="time-step-btn"
-                  onClick={() => adjustDraft(0, 5)}
-                  aria-label="+5 хвилин"
-                >
-                  <ChevronUp size={20} />
-                </button>
-                <div className="time-digit-box">{String(draftM).padStart(2, '0')}</div>
-                <button
-                  type="button"
-                  className="time-step-btn"
-                  onClick={() => adjustDraft(0, -5)}
-                  aria-label="-5 хвилин"
-                >
-                  <ChevronDown size={20} />
-                </button>
-              </div>
-            </div>
-
-            {/* Fine +-1 min + direct native input */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
-              <button type="button" className="chip-btn" onClick={() => adjustDraft(0, -1)}>
-                −1 хв
-              </button>
-              <button type="button" className="chip-btn" onClick={() => adjustDraft(0, 1)}>
-                +1 хв
-              </button>
-              {timeModalMode === 'departAt' && (
-                <button
-                  type="button"
-                  className="chip-btn"
-                  onClick={() => applyPreset(getCurrentTimePlus(0))}
-                >
-                  Зараз
-                </button>
-              )}
-              <label
-                className="chip-btn"
-                style={{ position: 'relative', overflow: 'hidden', cursor: 'pointer' }}
-              >
-                Ввести точно
-                <input
-                  type="time"
-                  value={draftTime}
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    applyPreset(e.target.value);
-                  }}
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    opacity: 0,
-                    width: '100%',
-                    height: '100%',
-                    cursor: 'pointer',
-                  }}
-                />
-              </label>
-            </div>
-
-            <div className="cal-quick-row">
-              {(timeModalMode === 'arriveBy'
-                ? ['08:30', '09:00', '10:00', '18:00']
-                : [
-                    getCurrentTimePlus(0),
-                    getCurrentTimePlus(15),
-                    getCurrentTimePlus(30),
-                    getCurrentTimePlus(60),
-                  ]
-              ).map((preset, idx) => {
-                const label =
-                  timeModalMode === 'arriveBy'
-                    ? preset
-                    : idx === 0
-                      ? 'Зараз'
-                      : idx === 1
-                        ? '+15 хв'
-                        : idx === 2
-                          ? '+30 хв'
-                          : '+1 год';
-                return (
-                  <button
-                    key={`${label}-${preset}`}
-                    type="button"
-                    className={`chip-btn ${draftTime === preset ? 'active' : ''}`}
-                    onClick={() => applyPreset(preset)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              className="primary-glass-btn"
-              onClick={() => {
-                hapticImpact('medium');
-                onChangeTimeModeAndValue(timeModalMode, draftTime);
-                setTimeModalMode(null);
-              }}
-            >
-              Готово · {draftTime}
-            </button>
           </div>
         </div>
       )}

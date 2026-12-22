@@ -22,6 +22,7 @@
 
   --accent-primary: #0d79af;
   --accent-soft: rgba(13, 121, 175, 0.14);
+  --slider-fill: #0d79af;
 
   --warn-bg: rgba(255, 236, 206, 0.78);
   --warn-text: #8c4a08;
@@ -51,6 +52,7 @@
 
   --accent-primary: #c5d1dd;
   --accent-soft: rgba(197, 209, 221, 0.17);
+  --slider-fill: #c5d1dd;
 
   --warn-bg: rgba(74, 56, 36, 0.72);
   --warn-text: #f3c892;
@@ -290,17 +292,122 @@ input {
   color: var(--text-secondary);
 }
 
-/* Dual mutually-exclusive time button */
-.dual-time-pill {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+/* Expandable dual mutually-exclusive time card */
+.dual-time-card {
   padding: 5px;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
   backdrop-filter: blur(26px) saturate(170%);
   -webkit-backdrop-filter: blur(26px) saturate(170%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
+  transition: background-color 0.2s ease;
+}
+
+.dual-time-card.is-expanded {
+  background: var(--glass-bg-strong);
+}
+
+.dual-time-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.time-drawer {
+  margin-top: 8px;
+  padding: 12px 10px 8px;
+  border-top: 1px solid var(--divider-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.time-drawer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.time-single-input {
+  width: 136px;
+  height: 50px;
+  border-radius: 15px;
+  background: var(--glass-bg-active);
+  box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.08);
+  color: var(--text-primary);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.now-glass-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--glass-bg-inner);
+  box-shadow: var(--glass-specular);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.now-glass-btn:active {
+  transform: scale(0.95);
+  background: var(--glass-bg-active);
+}
+
+.time-slider-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.glass-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border-radius: 99px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.glass-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--glass-bg-active);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+.glass-slider::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: var(--glass-bg-active);
+  box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+.time-slider-labels {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .dual-time-half {
