@@ -20,9 +20,6 @@ interface DateTimeBlockProps {
   onChangeTimeModeAndValue: (mode: TimeMode, time: string) => void;
 }
 
-const LENS_SPRING = { type: 'spring' as const, stiffness: 450, damping: 34, mass: 0.75 };
-const DRAWER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-
 const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
 const MONTHS_UA = [
   'Січень',
@@ -139,18 +136,23 @@ export function DateTimeBlock({
   const [viewMonth, setViewMonth] = useState<Date>(
     new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
   );
-  const [monthDir, setMonthDir] = useState<number>(1);
 
   const [timeExpanded, setTimeExpanded] = useState(false);
-  const [inputText, setInputText] = useState(targetTime);
+  // Local live display value while dragging slider so route card doesn't flash/re-render mid-drag!
+  const [liveTime, setLiveTime] = useState(targetTime);
+  const [isDraggingSlider, setIsDraggingSlider] = useState(false);
   const [isEditingText, setIsEditingText] = useState(false);
 
   const timeCardRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const liveTimeRef = useRef(targetTime);
 
   useEffect(() => {
-    if (!isEditingText) setInputText(targetTime);
-  }, [targetTime, isEditingText]);
+    if (!isEditingText && !isDraggingSlider) {
+      setLiveTime(targetTime);
+      liveTimeRef.current = targetTime;
+    }
+  }, [targetTime, isEditingText, isDraggingSlider]);
 
   useEffect(() => {
     if (!timeExpanded) return;
@@ -173,7 +175,8 @@ export function DateTimeBlock({
       : Math.min(currentMin, sliderMax)
     : METRO_OPEN_MIN;
 
-  const currentValMin = hhmmToMinutes(targetTime);
+  const displayedClock = isEditingText ? liveTime : isDraggingSlider ? liveTime : targetTime;
+  const currentValMin = hhmmToMinutes(displayedClock);
   const sliderVal = Math.max(sliderMin, Math.min(sliderMax, currentValMin));
   const sliderPct =
     sliderMax > sliderMin ? ((sliderVal - sliderMin) / (sliderMax - sliderMin)) * 100 : 100;
@@ -199,28 +202,38 @@ export function DateTimeBlock({
     } else if (hhmmToMinutes(targetTime) > nextMax) {
       nextTime = minutesToHHMM(nextMax);
     }
+    setLiveTime(nextTime);
+    liveTimeRef.current = nextTime;
     onChangeTimeModeAndValue(mode, nextTime);
     setTimeExpanded(true);
   };
 
-  const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const m = Number(e.target.value);
-    const next = minutesToHHMM(m);
-    setInputText(next);
-    onChangeTimeModeAndValue(timeMode, next);
+  const handleSliderInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = minutesToHHMM(Number(e.target.value));
+    setIsDraggingSlider(true);
+    setLiveTime(next);
+    liveTimeRef.current = next;
+  };
+
+  const commitSlider = () => {
+    if (!isDraggingSlider) return;
+    setIsDraggingSlider(false);
+    onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
   };
 
   const handleNowClick = () => {
     hapticImpact('light');
     const nowStr = minutesToHHMM(nowMinutes());
-    setInputText(nowStr);
+    setLiveTime(nowStr);
+    liveTimeRef.current = nowStr;
     onChangeTimeModeAndValue(timeMode, nowStr);
   };
 
   const commitTypedInput = () => {
-    const normalized = finalizeTypedTime(inputText, targetTime);
+    const normalized = finalizeTypedTime(liveTime, targetTime);
     setIsEditingText(false);
-    setInputText(normalized);
+    setLiveTime(normalized);
+    liveTimeRef.current = normalized;
     onChangeTimeModeAndValue(timeMode, normalized);
   };
 
@@ -236,16 +249,12 @@ export function DateTimeBlock({
   const canGoPrevMonth =
     year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth());
 
+  const activeHalfIdx = timeMode === 'departAt' ? 0 : 1;
+
   return (
     <>
       {/* 1. Date selector button */}
-      <motion.button
-        type="button"
-        className="date-trigger"
-        onClick={openCalendar}
-        whileTap={{ scale: 0.985 }}
-        transition={LENS_SPRING}
-      >
+      <button type="button" className="date-trigger" onClick={openCalendar}>
         <div className="date-trigger-left">
           <div className="date-icon-wrap">
             <CalendarIcon size={17} />
@@ -256,136 +265,128 @@ export function DateTimeBlock({
           </div>
         </div>
         <span className="day-badge">{dayType === 'weekday' ? 'Будній' : 'Вихідний'}</span>
-      </motion.button>
+      </button>
 
       {/* 2. Expandable dual mutually-exclusive time card */}
-      <motion.div
+      <div
         ref={timeCardRef}
-        layout
-        transition={{ duration: 0.24, ease: DRAWER_EASE }}
         className={`dual-time-card ${timeExpanded ? 'is-expanded' : ''}`}
         role="group"
         aria-label="Режим розрахунку та час"
       >
         <div className="dual-time-row">
-          {(
-            [
-              { id: 'departAt', title: 'Виїхати о', Icon: Play },
-              { id: 'arriveBy', title: 'Прибути до', Icon: Flag },
-            ] as const
-          ).map(({ id, title, Icon }) => {
-            const isActive = timeMode === id;
-            return (
-              <motion.button
-                key={id}
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                className={`dual-time-half ${isActive ? 'active' : ''}`}
-                onClick={() => handleHalfClick(id)}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="time-mode-lens"
-                    className="glass-lens"
-                    transition={LENS_SPRING}
-                  />
-                )}
-                <span className="dual-time-title">
-                  <Icon size={11} />
-                  {title}
-                </span>
-                <span className="dual-time-clock">
-                  {isActive ? targetTime : 'Обрати час'}
-                </span>
-              </motion.button>
-            );
-          })}
+          <span
+            className="seg-lens"
+            style={{
+              width: '50%',
+              transform: `translate3d(${activeHalfIdx * 100}%, 0, 0)`,
+            }}
+          />
+
+          <button
+            type="button"
+            className={`dual-time-half ${timeMode === 'departAt' ? 'active' : ''}`}
+            onClick={() => handleHalfClick('departAt')}
+          >
+            <span className="dual-time-title">
+              <Play size={11} />
+              Виїхати о
+            </span>
+            <span className="dual-time-clock">
+              {timeMode === 'departAt' ? displayedClock : 'Обрати час'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`dual-time-half ${timeMode === 'arriveBy' ? 'active' : ''}`}
+            onClick={() => handleHalfClick('arriveBy')}
+          >
+            <span className="dual-time-title">
+              <Flag size={11} />
+              Прибути до
+            </span>
+            <span className="dual-time-clock">
+              {timeMode === 'arriveBy' ? displayedClock : 'Обрати час'}
+            </span>
+          </button>
         </div>
 
-        {/* Reversible inline Liquid Glass expanded drawer */}
-        <AnimatePresence initial={false}>
-          {timeExpanded && (
-            <motion.div
-              key="time-drawer"
-              initial={{ height: 0, opacity: 0, y: -6 }}
-              animate={{ height: 'auto', opacity: 1, y: 0 }}
-              exit={{ height: 0, opacity: 0, y: -6 }}
-              transition={{ duration: 0.24, ease: DRAWER_EASE }}
-              style={{ overflow: 'hidden' }}
-            >
-              <div className="time-drawer">
-                <div className="time-drawer-top">
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      commitTypedInput();
-                      inputRef.current?.blur();
-                    }}
-                  >
-                    <input
-                      ref={inputRef}
-                      type="text"
-                      inputMode="numeric"
-                      pattern="[0-9:]*"
-                      maxLength={5}
-                      enterKeyHint="done"
-                      aria-label="Введіть час у форматі ГГ:ХХ"
-                      className="time-single-input"
-                      value={inputText}
-                      onFocus={(e) => {
-                        hapticSelect();
-                        setIsEditingText(true);
-                        e.currentTarget.select();
-                      }}
-                      onChange={(e) => {
-                        const formatted = formatTypedTime(e.target.value);
-                        setInputText(formatted);
-                        if (formatted.length === 5) {
-                          const normalized = finalizeTypedTime(formatted, targetTime);
-                          onChangeTimeModeAndValue(timeMode, normalized);
-                        }
-                      }}
-                      onBlur={commitTypedInput}
-                    />
-                  </form>
-
-                  <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.93 }}
-                    className="now-glass-btn"
-                    onClick={handleNowClick}
-                  >
-                    Зараз
-                  </motion.button>
-                </div>
-
-                <div className="time-slider-wrap">
+        {/* GPU-friendly reversible CSS grid drawer */}
+        <div className={`collapse-grid ${timeExpanded ? 'open' : ''}`}>
+          <div className="collapse-grid-inner">
+            <div className="time-drawer">
+              <div className="time-drawer-top">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    commitTypedInput();
+                    inputRef.current?.blur();
+                  }}
+                >
                   <input
-                    type="range"
-                    className="glass-slider"
-                    min={sliderMin}
-                    max={sliderMax}
-                    step={1}
-                    value={sliderVal}
-                    onChange={handleSliderChange}
-                    style={{
-                      background: `linear-gradient(to right, var(--slider-fill) 0%, var(--slider-fill) ${sliderPct}%, var(--glass-bg-inner) ${sliderPct}%, var(--glass-bg-inner) 100%)`,
+                    ref={inputRef}
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9:]*"
+                    maxLength={5}
+                    enterKeyHint="done"
+                    aria-label="Введіть час у форматі ГГ:ХХ"
+                    className="time-single-input"
+                    value={liveTime}
+                    onFocus={(e) => {
+                      hapticSelect();
+                      setIsEditingText(true);
+                      e.currentTarget.select();
                     }}
-                    aria-label="Повзунок вибору часу"
+                    onChange={(e) => {
+                      const formatted = formatTypedTime(e.target.value);
+                      setLiveTime(formatted);
+                      liveTimeRef.current = formatted;
+                      if (formatted.length === 5) {
+                        const normalized = finalizeTypedTime(formatted, targetTime);
+                        onChangeTimeModeAndValue(timeMode, normalized);
+                      }
+                    }}
+                    onBlur={commitTypedInput}
                   />
-                  <div className="time-slider-labels">
-                    <span>{minutesToHHMM(sliderMin)}</span>
-                    {todayAfterDepartClose && (
-                      <span style={{ opacity: 0.85 }}>Вхід сьогодні до 22:00</span>
-                    )}
-                    <span>{minutesToHHMM(sliderMax)}</span>
-                  </div>
+                </form>
+
+                <button type="button" className="now-glass-btn" onClick={handleNowClick}>
+                  Зараз
+                </button>
+              </div>
+
+              <div className="time-slider-wrap">
+                <input
+                  type="range"
+                  className="glass-slider"
+                  min={sliderMin}
+                  max={sliderMax}
+                  step={1}
+                  value={sliderVal}
+                  onChange={handleSliderInput}
+                  onPointerUp={commitSlider}
+                  onTouchEnd={commitSlider}
+                  onKeyUp={commitSlider}
+                  onBlur={commitSlider}
+                  style={{
+                    background: `linear-gradient(to right, var(--slider-fill) 0%, var(--slider-fill) ${sliderPct}%, var(--glass-bg-inner) ${sliderPct}%, var(--glass-bg-inner) 100%)`,
+                  }}
+                  aria-label="Повзунок вибору часу"
+                />
+                <div className="time-slider-labels">
+                  <span>{minutesToHHMM(sliderMin)}</span>
+                  {todayAfterDepartClose && (
+                    <span style={{ opacity: 0.85 }}>Вхід сьогодні до 22:00</span>
+                  )}
+                  <span>{minutesToHHMM(sliderMax)}</span>
                 </div>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* Calendar Liquid Glass Modal */}
       <AnimatePresence>
@@ -396,28 +397,27 @@ export function DateTimeBlock({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.16 }}
             onClick={() => setCalOpen(false)}
           >
             <motion.div
               className="modal-glass"
-              initial={{ opacity: 0, y: 38, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 28, scale: 0.97 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 24 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
             >
               <div className="modal-header">
                 <span className="modal-title">Оберіть дату поїздки</span>
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.9 }}
                   className="icon-btn"
                   onClick={() => setCalOpen(false)}
                   aria-label="Закрити"
                 >
                   <X size={17} />
-                </motion.button>
+                </button>
               </div>
 
               <div className="cal-quick-row">
@@ -426,10 +426,9 @@ export function DateTimeBlock({
                   { label: 'Завтра', d: addDays(today, 1) },
                   { label: 'Післязавтра', d: addDays(today, 2) },
                 ].map((item) => (
-                  <motion.button
+                  <button
                     key={item.label}
                     type="button"
-                    whileTap={{ scale: 0.95 }}
                     className={`chip-btn ${isSameDay(selectedDate, item.d) ? 'active' : ''}`}
                     onClick={() => {
                       hapticImpact('light');
@@ -438,89 +437,75 @@ export function DateTimeBlock({
                     }}
                   >
                     {item.label}
-                  </motion.button>
+                  </button>
                 ))}
               </div>
 
               <div className="cal-nav">
-                <motion.button
+                <button
                   type="button"
-                  whileTap={canGoPrevMonth ? { scale: 0.9 } : undefined}
                   className="icon-btn"
                   disabled={!canGoPrevMonth}
                   style={{ opacity: canGoPrevMonth ? 1 : 0.35 }}
                   onClick={() => {
                     hapticSelect();
-                    setMonthDir(-1);
                     setViewMonth(new Date(year, month - 1, 1));
                   }}
                   aria-label="Попередній місяць"
                 >
                   <ChevronLeft size={17} />
-                </motion.button>
+                </button>
 
                 <span className="cal-month-label">
                   {MONTHS_UA[month]} {year}
                 </span>
 
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.9 }}
                   className="icon-btn"
                   onClick={() => {
                     hapticSelect();
-                    setMonthDir(1);
                     setViewMonth(new Date(year, month + 1, 1));
                   }}
                   aria-label="Наступний місяць"
                 >
                   <ChevronRight size={17} />
-                </motion.button>
+                </button>
               </div>
 
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={`${year}-${month}`}
-                  className="cal-grid"
-                  initial={{ opacity: 0, x: monthDir * 18 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -monthDir * 18 }}
-                  transition={{ duration: 0.16, ease: DRAWER_EASE }}
-                >
-                  {WEEKDAYS_SHORT.map((wd) => (
-                    <div key={wd} className="cal-weekday">
-                      {wd}
-                    </div>
-                  ))}
-                  {cells.map((cell, idx) => {
-                    if (!cell) return <div key={`empty-${idx}`} />;
-                    const isPast = cell < today;
-                    const isTodayCell = isSameDay(cell, today);
-                    const isSel = isSameDay(cell, selectedDate);
-                    const dow = cell.getDay();
-                    const isWeekend = dow === 0 || dow === 6;
+              <div className="cal-grid">
+                {WEEKDAYS_SHORT.map((wd) => (
+                  <div key={wd} className="cal-weekday">
+                    {wd}
+                  </div>
+                ))}
+                {cells.map((cell, idx) => {
+                  if (!cell) return <div key={`empty-${idx}`} />;
+                  const isPast = cell < today;
+                  const isTodayCell = isSameDay(cell, today);
+                  const isSel = isSameDay(cell, selectedDate);
+                  const dow = cell.getDay();
+                  const isWeekend = dow === 0 || dow === 6;
 
-                    return (
-                      <motion.button
-                        key={cell.toISOString()}
-                        type="button"
-                        disabled={isPast}
-                        whileTap={isPast ? undefined : { scale: 0.88 }}
-                        className={`cal-day ${isSel ? 'selected' : ''} ${isTodayCell ? 'today' : ''} ${
-                          isWeekend ? 'is-weekend' : ''
-                        }`}
-                        onClick={() => {
-                          hapticImpact('light');
-                          onChangeDate(cell);
-                          setCalOpen(false);
-                        }}
-                      >
-                        {cell.getDate()}
-                      </motion.button>
-                    );
-                  })}
-                </motion.div>
-              </AnimatePresence>
+                  return (
+                    <button
+                      key={cell.toISOString()}
+                      type="button"
+                      disabled={isPast}
+                      className={`cal-day ${isSel ? 'selected' : ''} ${isTodayCell ? 'today' : ''} ${
+                        isWeekend ? 'is-weekend' : ''
+                      }`}
+                      onClick={() => {
+                        hapticImpact('light');
+                        onChangeDate(cell);
+                        setCalOpen(false);
+                      }}
+                    >
+                      {cell.getDate()}
+                    </button>
+                  );
+                })}
+              </div>
 
               <div style={{ fontSize: 12, color: 'var(--text-secondary)', textAlign: 'center' }}>
                 Для обраної дати діятиме:{' '}

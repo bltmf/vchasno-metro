@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { CornerDownLeft, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { MetroLine, Station } from '../types';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
 import { searchStations } from '../lib/stationSearch';
-
-const DRAWER_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const LINE_COLORS: Record<number, string> = {
   1: '#D32C33',
@@ -36,6 +33,8 @@ export function StationComboField({
 }: StationComboFieldProps) {
   const [isTyping, setIsTyping] = useState(false);
   const [query, setQuery] = useState('');
+  const [listMaxHeight, setListMaxHeight] = useState<number | null>(null);
+
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const savedScrollYRef = useRef<number | null>(null);
@@ -56,15 +55,15 @@ export function StationComboField({
     return { allStations: all, stationById: sMap, lineByStation: lMap };
   }, [lines]);
 
-  // Reset typing state when closed externally
   useEffect(() => {
     if (!isOpen) {
       setIsTyping(false);
       setQuery('');
+      setListMaxHeight(null);
     }
   }, [isOpen]);
 
-  // Handle keyboard open/close: hide bottom dock, scroll station card to top, restore on close
+  // Handle keyboard open/close: scroll card to top, stretch dropdown down to keyboard edge, hide dock
   useEffect(() => {
     if (isOpen && isTyping) {
       if (savedScrollYRef.current === null) {
@@ -72,8 +71,13 @@ export function StationComboField({
       }
       onKeyboardOpenChange?.(true);
 
-      const focusAndScroll = () => {
-        inputRef.current?.focus({ preventScroll: true });
+      const alignToViewport = () => {
+        const vv = window.visualViewport;
+        const visibleHeight = vv ? vv.height : window.innerHeight;
+        // 12px top margin + ~64px card header + 16px breathing room above keyboard
+        const availableForList = Math.max(180, Math.floor(visibleHeight - 92));
+        setListMaxHeight(availableForList);
+
         if (wrapRef.current) {
           const rect = wrapRef.current.getBoundingClientRect();
           const targetTop = Math.max(0, window.scrollY + rect.top - 12);
@@ -82,14 +86,25 @@ export function StationComboField({
       };
 
       const raf = requestAnimationFrame(() => {
-        focusAndScroll();
-        // Re-align once mobile virtual keyboard finishes resizing viewport
-        window.setTimeout(focusAndScroll, 240);
+        inputRef.current?.focus({ preventScroll: true });
+        alignToViewport();
       });
-      return () => cancelAnimationFrame(raf);
+      const t1 = window.setTimeout(alignToViewport, 220);
+      const t2 = window.setTimeout(alignToViewport, 420);
+
+      const vv = window.visualViewport;
+      vv?.addEventListener('resize', alignToViewport);
+
+      return () => {
+        cancelAnimationFrame(raf);
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+        vv?.removeEventListener('resize', alignToViewport);
+      };
     } else if (savedScrollYRef.current !== null) {
       const prevY = savedScrollYRef.current;
       savedScrollYRef.current = null;
+      setListMaxHeight(null);
       onKeyboardOpenChange?.(false);
       requestAnimationFrame(() => {
         window.scrollTo({ top: prevY, behavior: 'smooth' });
@@ -97,7 +112,6 @@ export function StationComboField({
     }
   }, [isOpen, isTyping, onKeyboardOpenChange]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (blurTimerRef.current) window.clearTimeout(blurTimerRef.current);
@@ -107,7 +121,6 @@ export function StationComboField({
     };
   }, [onKeyboardOpenChange]);
 
-  // Close when clicking outside
   useEffect(() => {
     if (!isOpen) return;
     const onDocPointerDown = (e: PointerEvent) => {
@@ -127,13 +140,11 @@ export function StationComboField({
 
   const handleHeaderClick = () => {
     if (!isOpen) {
-      // 1st click: open list without keyboard
       hapticSelect();
       onOpenChange(true);
       setIsTyping(false);
       setQuery('');
     } else if (!isTyping) {
-      // 2nd click: open keyboard search
       hapticSelect();
       setIsTyping(true);
       setQuery('');
@@ -168,12 +179,7 @@ export function StationComboField({
   const isPlaceholderStyle = isOpen || !selectedStation;
 
   return (
-    <motion.div
-      ref={wrapRef}
-      layout
-      transition={{ duration: 0.24, ease: DRAWER_EASE }}
-      className={`station-combo-card ${isOpen ? 'is-open' : ''}`}
-    >
+    <div ref={wrapRef} className={`station-combo-card ${isOpen ? 'is-open' : ''}`}>
       <div
         role="button"
         tabIndex={0}
@@ -183,22 +189,18 @@ export function StationComboField({
           if (e.key === 'Enter' && !isTyping) handleHeaderClick();
         }}
       >
-        <motion.span
-          key={selectedLine ? `line-${selectedLine.number}` : 'empty'}
-          initial={{ scale: 0.82, opacity: 0.6 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.16, ease: DRAWER_EASE }}
+        <span
           className={`line-badge ${selectedLine ? '' : 'empty'}`}
           style={selectedLine ? { backgroundColor: selectedLine.color } : undefined}
         >
           {selectedLine ? selectedLine.number : '•'}
-        </motion.span>
+        </span>
 
         <div className="station-combo-meta">
           <span className="station-combo-label">{label}</span>
 
           {isOpen && isTyping ? (
-            <form className="station-combo-input-row" onSubmit={handleSubmitSearch}>
+            <form style={{ width: '100%' }} onSubmit={handleSubmitSearch}>
               <input
                 ref={inputRef}
                 type="text"
@@ -211,184 +213,133 @@ export function StationComboField({
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setQuery(e.target.value)}
                 onBlur={() => {
-                  // Delay slightly so clicking a station option in the list still registers cleanly
                   blurTimerRef.current = window.setTimeout(() => {
                     setIsTyping(false);
                   }, 160);
                 }}
               />
-              <AnimatePresence>
-                {topMatch && (
-                  <motion.span
-                    key={topMatch.id}
-                    initial={{ opacity: 0, scale: 0.88, x: 4 }}
-                    animate={{ opacity: 1, scale: 1, x: 0 }}
-                    exit={{ opacity: 0, scale: 0.88 }}
-                    transition={{ duration: 0.14 }}
-                    className="autocomplete-pill"
-                    title={topMatch.name}
-                  >
-                    → {topMatch.name}
-                  </motion.span>
-                )}
-              </AnimatePresence>
             </form>
           ) : (
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={isOpen ? 'tap-to-type' : selectedStation?.id ?? 'placeholder'}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.14, ease: DRAWER_EASE }}
-                className="station-combo-value"
-                style={
-                  isPlaceholderStyle
-                    ? { color: 'var(--text-muted)', fontWeight: 500 }
-                    : undefined
-                }
-              >
-                {displayMainText}
-              </motion.span>
-            </AnimatePresence>
+            <span
+              className="station-combo-value"
+              style={
+                isPlaceholderStyle ? { color: 'var(--text-muted)', fontWeight: 500 } : undefined
+              }
+            >
+              {displayMainText}
+            </span>
           )}
         </div>
 
-        {/* Always show close/clear X button whenever open */}
-        <AnimatePresence>
-          {isOpen && (
-            <motion.button
-              key="close-btn"
-              type="button"
-              initial={{ opacity: 0, scale: 0.78 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.78 }}
-              whileTap={{ scale: 0.88 }}
-              transition={{ duration: 0.15 }}
-              className="station-search-btn"
-              aria-label={isTyping && query ? 'Очистити пошук' : 'Закрити список'}
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={(e) => {
-                e.stopPropagation();
-                hapticSelect();
-                if (isTyping && query) {
-                  setQuery('');
-                  inputRef.current?.focus({ preventScroll: true });
-                } else {
-                  setIsTyping(false);
-                  setQuery('');
-                  onOpenChange(false);
-                  inputRef.current?.blur();
-                }
-              }}
-            >
-              <X size={15} />
-            </motion.button>
-          )}
-        </AnimatePresence>
+        {isOpen && (
+          <button
+            type="button"
+            className="station-search-btn"
+            aria-label={isTyping && query ? 'Очистити пошук' : 'Закрити список'}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.stopPropagation();
+              hapticSelect();
+              if (isTyping && query) {
+                setQuery('');
+                inputRef.current?.focus({ preventScroll: true });
+              } else {
+                setIsTyping(false);
+                setQuery('');
+                onOpenChange(false);
+                inputRef.current?.blur();
+              }
+            }}
+          >
+            <X size={15} />
+          </button>
+        )}
       </div>
 
-      {/* Seamless embedded list inside the SAME expanding card */}
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            key="dropdown"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.24, ease: DRAWER_EASE }}
-            style={{ overflow: 'hidden' }}
+      {/* Smooth GPU CSS grid-row dropdown */}
+      <div className={`collapse-grid ${isOpen ? 'open' : ''}`}>
+        <div className="collapse-grid-inner">
+          <div
+            className="station-dropdown"
+            style={listMaxHeight ? { maxHeight: `${listMaxHeight}px` } : undefined}
           >
-            <div className="station-dropdown">
-              {query.trim().length > 0 ? (
-                matchedList.length > 0 ? (
-                  <div>
-                    {matchedList.map((st, idx) => {
-                      const line = lineByStation.get(st.id);
-                      const isTop = idx === 0;
-                      return (
-                        <motion.button
-                          key={st.id}
-                          type="button"
-                          whileTap={{ scale: 0.985 }}
-                          className={`station-option ${isTop ? 'top-match' : ''}`}
-                          onClick={() => handleSelectStation(st.id)}
-                        >
-                          <span className="station-option-left">
-                            <span
-                              style={{
-                                width: 10,
-                                height: 10,
-                                borderRadius: '50%',
-                                backgroundColor: line?.color ?? '#0D79AF',
-                                flexShrink: 0,
-                              }}
-                            />
-                            <span>{st.name}</span>
-                          </span>
-                          {isTop && (
-                            <span
-                              className="enter-badge"
-                              style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}
-                            >
-                              <CornerDownLeft size={11} />
-                              Enter
-                            </span>
-                          )}
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      padding: '12px 10px',
-                      fontSize: 13.5,
-                      color: 'var(--text-muted)',
-                      textAlign: 'center',
-                    }}
-                  >
-                    Станцію не знайдено
-                  </div>
-                )
+            {query.trim().length > 0 ? (
+              matchedList.length > 0 ? (
+                <div>
+                  {matchedList.map((st, idx) => {
+                    const line = lineByStation.get(st.id);
+                    const isTop = idx === 0;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        className={`station-option ${isTop ? 'top-match' : ''}`}
+                        onClick={() => handleSelectStation(st.id)}
+                      >
+                        <span className="station-option-left">
+                          <span
+                            style={{
+                              width: 10,
+                              height: 10,
+                              borderRadius: '50%',
+                              backgroundColor: line?.color ?? '#0D79AF',
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span>{st.name}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               ) : (
-                lines.map((line) => {
-                  const color = LINE_COLORS[line.number] || line.color;
-                  return (
-                    <div key={line.id}>
-                      <div className="line-group-title" style={{ color }}>
-                        {line.number}. {line.name}
-                      </div>
-                      {line.stations.map((st) => (
-                        <motion.button
-                          key={st.id}
-                          type="button"
-                          whileTap={{ scale: 0.985 }}
-                          className={`station-option ${selectedId === st.id ? 'selected' : ''}`}
-                          onClick={() => handleSelectStation(st.id)}
-                        >
-                          <span className="station-option-left">
-                            <span
-                              style={{
-                                width: 9,
-                                height: 9,
-                                borderRadius: '50%',
-                                backgroundColor: color,
-                                flexShrink: 0,
-                              }}
-                            />
-                            <span>{st.name}</span>
-                          </span>
-                        </motion.button>
-                      ))}
+                <div
+                  style={{
+                    padding: '12px 10px',
+                    fontSize: 13.5,
+                    color: 'var(--text-muted)',
+                    textAlign: 'center',
+                  }}
+                >
+                  Станцію не знайдено
+                </div>
+              )
+            ) : (
+              lines.map((line) => {
+                const color = LINE_COLORS[line.number] || line.color;
+                return (
+                  <div key={line.id}>
+                    <div className="line-group-title" style={{ color }}>
+                      {line.number}. {line.name}
                     </div>
-                  );
-                })
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+                    {line.stations.map((st) => (
+                      <button
+                        key={st.id}
+                        type="button"
+                        className={`station-option ${selectedId === st.id ? 'selected' : ''}`}
+                        onClick={() => handleSelectStation(st.id)}
+                      >
+                        <span className="station-option-left">
+                          <span
+                            style={{
+                              width: 9,
+                              height: 9,
+                              borderRadius: '50%',
+                              backgroundColor: color,
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span>{st.name}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

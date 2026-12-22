@@ -1,20 +1,20 @@
 :root,
 [data-theme='light'] {
   --bg-app: #eeede0;
-  --glass-bg: rgba(253, 253, 245, 0.66);
-  --glass-bg-strong: rgba(253, 253, 245, 0.84);
-  --glass-bg-inner: rgba(236, 235, 219, 0.56);
-  --glass-bg-active: rgba(255, 255, 255, 0.92);
+  --glass-bg: rgba(253, 253, 245, 0.74);
+  --glass-bg-strong: rgba(253, 253, 245, 0.9);
+  --glass-bg-inner: rgba(232, 231, 214, 0.68);
+  --glass-bg-active: rgba(255, 255, 255, 0.96);
   --glass-specular: inset 0 1px 0.5px rgba(255, 255, 255, 0.92),
     inset 0 -1px 1px rgba(23, 29, 28, 0.04);
-  --glass-shadow: 0 10px 30px rgba(23, 29, 28, 0.065), 0 2px 8px rgba(23, 29, 28, 0.035);
-  --glass-dock-shadow: 0 14px 36px rgba(23, 29, 28, 0.12),
+  --glass-shadow: 0 8px 24px rgba(23, 29, 28, 0.06), 0 2px 6px rgba(23, 29, 28, 0.03);
+  --glass-dock-shadow: 0 12px 30px rgba(23, 29, 28, 0.12),
     inset 0 1px 0.5px rgba(255, 255, 255, 0.95);
   --divider-subtle: rgba(23, 29, 28, 0.07);
 
-  --orb-1: rgba(211, 44, 51, 0.09);
+  --orb-1: rgba(211, 44, 51, 0.1);
   --orb-2: rgba(13, 121, 175, 0.11);
-  --orb-3: rgba(0, 145, 77, 0.08);
+  --orb-3: rgba(0, 145, 77, 0.09);
 
   --text-primary: #171d1c;
   --text-secondary: #536e70;
@@ -24,25 +24,25 @@
   --accent-soft: rgba(13, 121, 175, 0.14);
   --slider-fill: #0d79af;
 
-  --warn-bg: rgba(255, 236, 206, 0.78);
+  --warn-bg: rgba(255, 236, 206, 0.85);
   --warn-text: #8c4a08;
 }
 
-/* «Метро в Антраците» + Liquid Glass */
+/* «Метро в Антраците» + GPU-friendly Liquid Glass */
 [data-theme='dark'] {
   --bg-app: #1b1b1f;
-  --glass-bg: rgba(40, 40, 45, 0.6);
-  --glass-bg-strong: rgba(40, 40, 45, 0.82);
-  --glass-bg-inner: rgba(80, 84, 87, 0.34);
-  --glass-bg-active: rgba(98, 93, 93, 0.68);
+  --glass-bg: rgba(40, 40, 45, 0.72);
+  --glass-bg-strong: rgba(40, 40, 45, 0.88);
+  --glass-bg-inner: rgba(80, 84, 87, 0.38);
+  --glass-bg-active: rgba(98, 93, 93, 0.76);
   --glass-specular: inset 0 1px 0.5px rgba(197, 209, 221, 0.22),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.26);
-  --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.36), 0 2px 8px rgba(0, 0, 0, 0.22);
-  --glass-dock-shadow: 0 16px 40px rgba(0, 0, 0, 0.52),
-    inset 0 1px 0.5px rgba(197, 209, 221, 0.26);
+    inset 0 -1px 1px rgba(0, 0, 0, 0.24);
+  --glass-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), 0 2px 6px rgba(0, 0, 0, 0.2);
+  --glass-dock-shadow: 0 14px 34px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0.5px rgba(197, 209, 221, 0.25);
   --divider-subtle: rgba(197, 209, 221, 0.09);
 
-  --orb-1: rgba(211, 44, 51, 0.14);
+  --orb-1: rgba(211, 44, 51, 0.15);
   --orb-2: rgba(13, 121, 175, 0.18);
   --orb-3: rgba(197, 209, 221, 0.1);
 
@@ -54,7 +54,7 @@
   --accent-soft: rgba(197, 209, 221, 0.17);
   --slider-fill: #c5d1dd;
 
-  --warn-bg: rgba(74, 56, 36, 0.72);
+  --warn-bg: rgba(74, 56, 36, 0.82);
   --warn-text: #f3c892;
 }
 
@@ -67,6 +67,8 @@
   --radius-lg: 20px;
   --radius-md: 15px;
   --radius-sm: 11px;
+  --spring-ease: cubic-bezier(0.22, 1.12, 0.36, 1);
+  --smooth-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -92,84 +94,16 @@ input {
   outline: none;
 }
 
-/* Ambient depth layer so Liquid Glass refracts softly */
+/* Static radial-gradient backdrop: zero continuous GPU filter blur overhead, identical Liquid Glass depth */
 .ambient-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  overflow: hidden;
-}
-
-.ambient-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(74px);
-  will-change: transform;
-}
-
-.ambient-orb.orb-1 {
-  width: 260px;
-  height: 260px;
-  top: -70px;
-  left: -60px;
-  background: var(--orb-1);
-  animation: orbDrift1 22s ease-in-out infinite alternate;
-}
-
-.ambient-orb.orb-2 {
-  width: 300px;
-  height: 300px;
-  top: 22%;
-  right: -100px;
-  background: var(--orb-2);
-  animation: orbDrift2 26s ease-in-out infinite alternate;
-}
-
-.ambient-orb.orb-3 {
-  width: 260px;
-  height: 260px;
-  bottom: 6%;
-  left: -50px;
-  background: var(--orb-3);
-  animation: orbDrift3 24s ease-in-out infinite alternate;
-}
-
-@keyframes orbDrift1 {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(26px, 20px, 0) scale(1.08); }
-}
-
-@keyframes orbDrift2 {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(-24px, 28px, 0) scale(1.06); }
-}
-
-@keyframes orbDrift3 {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(22px, -24px, 0) scale(1.09); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ambient-orb {
-    animation: none !important;
-  }
-}
-
-/* Shared sliding Liquid Glass lens inside tabs/segmented pills */
-.glass-lens {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--glass-bg-active);
-  box-shadow: var(--glass-specular), 0 4px 14px rgba(0, 0, 0, 0.12);
-  z-index: 0;
-  pointer-events: none;
-}
-
-.lens-content {
-  position: relative;
-  z-index: 1;
+  background:
+    radial-gradient(circle 280px at 10% 6%, var(--orb-1) 0%, transparent 72%),
+    radial-gradient(circle 320px at 95% 32%, var(--orb-2) 0%, transparent 72%),
+    radial-gradient(circle 290px at 14% 88%, var(--orb-3) 0%, transparent 72%);
 }
 
 .app-shell {
@@ -182,27 +116,61 @@ input {
   flex-direction: column;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  transition: padding-bottom 0.22s ease;
 }
 
 .app-shell.keyboard-open {
-  padding-bottom: 72dvh;
+  padding-bottom: 68dvh;
 }
 
-/* Liquid Glass primitives */
+/* GPU-accelerated sliding glass lens using pure translate3d */
+.seg-track {
+  position: relative;
+}
+
+.seg-lens {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: inherit;
+  background: var(--glass-bg-active);
+  box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+  transition: transform 0.28s var(--spring-ease);
+}
+
+.lens-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Smooth CSS grid-row collapse/expand (zero JS layout thrashing) */
+.collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.24s var(--smooth-ease), opacity 0.2s ease;
+}
+
+.collapse-grid.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.collapse-grid-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Liquid Glass card primitive (lightweight blur(14px) for smooth 60fps on mobile GPUs) */
 .glass-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(26px) saturate(170%);
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-radius: var(--radius-xl);
   padding: 14px;
-  box-shadow: var(--glass-specular), var(--glass-shadow);
-}
-
-.glass-pill {
-  background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
 }
 
@@ -244,19 +212,19 @@ input {
   height: 38px;
   border-radius: 14px;
   background: var(--glass-bg);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.14s ease, background-color 0.15s ease;
+  transition: transform 0.14s var(--smooth-ease), background-color 0.15s ease;
 }
 
 .icon-btn:active {
-  transform: scale(0.93);
+  transform: scale(0.92);
   background: var(--glass-bg-active);
 }
 
@@ -267,6 +235,21 @@ input {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.tab-pane {
+  animation: tabFadeIn 0.18s var(--smooth-ease);
+}
+
+@keyframes tabFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 /* === Plan Tab (Спланувати) === */
@@ -286,13 +269,13 @@ input {
   padding: 13px 16px;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  backdrop-filter: blur(26px) saturate(170%);
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   color: var(--text-primary);
   cursor: pointer;
   text-align: left;
-  transition: transform 0.14s ease, background-color 0.15s ease;
+  transition: transform 0.14s var(--smooth-ease);
 }
 
 .date-trigger:active {
@@ -342,8 +325,8 @@ input {
   padding: 5px;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  backdrop-filter: blur(26px) saturate(170%);
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   transition: background-color 0.2s ease;
 }
@@ -353,9 +336,56 @@ input {
 }
 
 .dual-time-row {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  border-radius: 15px;
+}
+
+.dual-time-half {
+  position: relative;
+  z-index: 1;
+  border-radius: 15px;
+  padding: 11px 12px;
+  background: transparent;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: color 0.18s ease;
+}
+
+.dual-time-half.active {
+  color: var(--text-primary);
+}
+
+.dual-time-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dual-time-half.active .dual-time-title {
+  color: var(--text-secondary);
+}
+
+.dual-time-clock {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.dual-time-half:not(.active) .dual-time-clock {
+  font-size: 13.5px;
+  font-weight: 500;
+  opacity: 0.72;
+  padding-top: 4px;
 }
 
 .time-drawer {
@@ -430,7 +460,6 @@ input {
   height: 28px;
   border-radius: 50%;
   background: var(--glass-bg-active);
-  backdrop-filter: blur(12px);
   box-shadow: var(--glass-specular), 0 4px 12px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
@@ -455,55 +484,6 @@ input {
   font-variant-numeric: tabular-nums;
 }
 
-.dual-time-half {
-  position: relative;
-  border-radius: 15px;
-  padding: 11px 12px;
-  background: transparent;
-  color: var(--text-muted);
-  text-align: left;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  transition: color 0.18s ease;
-}
-
-.dual-time-half.active {
-  color: var(--text-primary);
-}
-
-.dual-time-title {
-  position: relative;
-  z-index: 1;
-  font-size: 11.5px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.dual-time-half.active .dual-time-title {
-  color: var(--text-secondary);
-}
-
-.dual-time-clock {
-  position: relative;
-  z-index: 1;
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.dual-time-half:not(.active) .dual-time-clock {
-  font-size: 13.5px;
-  font-weight: 500;
-  opacity: 0.72;
-  padding-top: 4px;
-}
-
 /* Station 2-step unified expandable glass card */
 .stations-stack {
   position: relative;
@@ -516,8 +496,8 @@ input {
   position: relative;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  backdrop-filter: blur(26px) saturate(170%);
-  -webkit-backdrop-filter: blur(26px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   overflow: hidden;
   transition: background-color 0.2s ease;
@@ -551,6 +531,7 @@ input {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: background-color 0.16s ease;
 }
 
 .line-badge.empty {
@@ -580,19 +561,6 @@ input {
   text-overflow: ellipsis;
 }
 
-.station-combo-hint {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  opacity: 0.78;
-}
-
-.station-combo-input-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
 .station-combo-input {
   width: 100%;
   background: transparent;
@@ -605,20 +573,6 @@ input {
 .station-combo-input::placeholder {
   color: var(--text-muted);
   font-weight: 500;
-}
-
-.autocomplete-pill {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--glass-bg-inner);
-  padding: 3px 8px;
-  border-radius: 99px;
-  white-space: nowrap;
-  max-width: 48%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
 }
 
 .station-search-btn {
@@ -635,12 +589,18 @@ input {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.station-search-btn:active {
+  transform: scale(0.88);
 }
 
 /* Embedded list inside the expanded station card */
 .station-dropdown {
-  max-height: 280px;
+  max-height: 290px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   border-top: 1px solid var(--divider-subtle);
   padding: 10px 10px 12px;
   display: flex;
@@ -687,16 +647,6 @@ input {
   font-weight: 600;
 }
 
-.enter-badge {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--glass-bg-active);
-  padding: 2px 7px;
-  border-radius: 6px;
-  flex-shrink: 0;
-}
-
 .swap-float-anchor {
   position: absolute;
   right: 16px;
@@ -710,29 +660,36 @@ input {
   height: 36px;
   border-radius: 50%;
   background: var(--glass-bg-active);
-  backdrop-filter: blur(22px) saturate(170%);
-  -webkit-backdrop-filter: blur(22px) saturate(170%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   color: var(--text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 0.28s var(--spring-ease);
+}
+
+.swap-float-btn:active {
+  transform: scale(0.9);
 }
 
 /* === Result Card === */
-.alt-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+.alt-tabs-wrap {
   padding: 4px;
   border-radius: 16px;
   background: var(--glass-bg-inner);
   margin-bottom: 14px;
 }
 
+.alt-tabs {
+  position: relative;
+  display: grid;
+  border-radius: 12px;
+}
+
 .alt-tab {
   position: relative;
+  z-index: 1;
   background: transparent;
   border-radius: 12px;
   padding: 9px 6px;
@@ -747,8 +704,6 @@ input {
 }
 
 .alt-tab-label {
-  position: relative;
-  z-index: 1;
   font-size: 13px;
   font-weight: 600;
 }
@@ -924,7 +879,11 @@ input {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: transform 0.12s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.chip-btn:active {
+  transform: scale(0.96);
 }
 
 .chip-btn.active {
@@ -932,14 +891,12 @@ input {
   color: var(--text-primary);
 }
 
-/* === Liquid Glass Modals (Calendar & Time Picker) === */
+/* === Liquid Glass Calendar Modal === */
 .modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(10, 12, 14, 0.44);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(10, 12, 14, 0.5);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -951,9 +908,9 @@ input {
   max-width: 480px;
   border-radius: 26px;
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(36px) saturate(185%);
-  -webkit-backdrop-filter: blur(36px) saturate(185%);
-  box-shadow: var(--glass-specular), 0 24px 60px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: var(--glass-specular), 0 22px 54px rgba(0, 0, 0, 0.42);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -1021,6 +978,11 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: transform 0.1s ease;
+}
+
+.cal-day:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 .cal-day:disabled {
@@ -1048,74 +1010,6 @@ input {
   background: var(--line-2);
 }
 
-/* Time Picker Modal */
-.time-stepper-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 6px 0;
-}
-
-.time-col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.time-step-btn {
-  width: 56px;
-  height: 38px;
-  border-radius: 13px;
-  background: var(--glass-bg-inner);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.time-step-btn:active {
-  background: var(--glass-bg-active);
-}
-
-.time-digit-box {
-  width: 74px;
-  height: 62px;
-  border-radius: 16px;
-  background: var(--glass-bg-active);
-  box-shadow: var(--glass-specular);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.time-colon {
-  font-size: 30px;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.primary-glass-btn {
-  width: 100%;
-  padding: 13px 16px;
-  border-radius: 15px;
-  background: var(--glass-bg-active);
-  box-shadow: var(--glass-specular), var(--glass-shadow);
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.primary-glass-btn:active {
-  transform: scale(0.985);
-}
-
 /* === Floating Liquid Glass Bottom Dock === */
 .bottom-nav {
   position: fixed;
@@ -1127,20 +1021,30 @@ input {
   margin: 0 auto;
   border-radius: 26px;
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
   box-shadow: var(--glass-dock-shadow);
   padding: 6px;
+  will-change: transform, opacity;
+  transition: transform 0.22s var(--smooth-ease), opacity 0.18s ease;
+}
+
+.bottom-nav.hidden {
+  transform: translate3d(0, 120%, 0);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .bottom-nav-inner {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  border-radius: 20px;
 }
 
 .nav-tab {
   position: relative;
+  z-index: 1;
   background: transparent;
   color: var(--text-muted);
   padding: 8px 4px;
@@ -1160,20 +1064,27 @@ input {
 }
 
 /* Segmented pills inside About tab */
-.pill-toggle {
-  display: inline-flex;
+.pill-toggle-wrap {
   background: var(--glass-bg-inner);
   padding: 4px;
   border-radius: 13px;
 }
 
+.pill-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 10px;
+}
+
 .pill-toggle button {
   position: relative;
+  z-index: 1;
   background: transparent;
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
-  padding: 8px 10px;
+  padding: 8px 6px;
   border-radius: 10px;
   cursor: pointer;
   transition: color 0.18s ease;
@@ -1206,6 +1117,16 @@ input {
 }
 
 .map-controls .icon-btn {
-  background: rgba(40, 40, 45, 0.78);
+  background: rgba(40, 40, 45, 0.82);
   color: #f2f5f8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seg-lens,
+  .collapse-grid,
+  .bottom-nav,
+  .tab-pane {
+    transition: none !important;
+    animation: none !important;
+  }
 }

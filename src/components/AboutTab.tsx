@@ -1,9 +1,6 @@
-import { motion } from 'motion/react';
 import { Compass, ExternalLink, Info, Moon, Monitor, Sun } from 'lucide-react';
 import type { ThemeMode } from '../types';
 import { hapticSelect } from '../lib/telegram';
-
-const LENS_SPRING = { type: 'spring' as const, stiffness: 450, damping: 34, mass: 0.75 };
 
 interface AboutTabProps {
   themeMode: ThemeMode;
@@ -12,6 +9,18 @@ interface AboutTabProps {
   onChangeBuffer: (val: number) => void;
   updatedAt?: string;
 }
+
+const THEME_OPTIONS = [
+  { id: 'light', label: 'Світла', Icon: Sun },
+  { id: 'dark', label: 'Темна', Icon: Moon },
+  { id: 'system', label: 'Системна', Icon: Monitor },
+] as const;
+
+const BUFFER_OPTIONS = [
+  { val: 0, label: '0 хв (перон)' },
+  { val: 3, label: '+3 хв' },
+  { val: 5, label: '+5 хв' },
+] as const;
 
 export function AboutTab({
   themeMode,
@@ -28,9 +37,17 @@ export function AboutTab({
       })
     : '—';
 
+  const themeIdx = Math.max(
+    0,
+    THEME_OPTIONS.findIndex((t) => t.id === themeMode)
+  );
+  const bufferIdx = Math.max(
+    0,
+    BUFFER_OPTIONS.findIndex((b) => b.val === bufferMin)
+  );
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {/* Concept showcase card */}
       <div className="glass-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
           <div
@@ -82,54 +99,40 @@ export function AboutTab({
         </div>
       </div>
 
-      {/* Theme & Buffer settings */}
+      {/* Theme & Buffer settings with pure GPU sliding lens */}
       <div className="glass-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
           <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>Тема оформлення</div>
-          <div
-            className="pill-toggle"
-            style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}
-          >
-            {(
-              [
-                { id: 'light', label: 'Світла', Icon: Sun },
-                { id: 'dark', label: 'Темна', Icon: Moon },
-                { id: 'system', label: 'Системна', Icon: Monitor },
-              ] as const
-            ).map(({ id, label, Icon }) => {
-              const isActive = themeMode === id;
-              return (
+          <div className="pill-toggle-wrap">
+            <div className="pill-toggle">
+              <span
+                className="seg-lens"
+                style={{
+                  width: '33.3333%',
+                  transform: `translate3d(${themeIdx * 100}%, 0, 0)`,
+                }}
+              />
+              {THEME_OPTIONS.map(({ id, label, Icon }) => (
                 <button
                   key={id}
                   type="button"
-                  className={isActive ? 'active' : ''}
+                  className={themeMode === id ? 'active' : ''}
                   onClick={() => {
                     hapticSelect();
                     onChangeTheme(id);
                   }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 5,
+                  }}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="about-theme-lens"
-                      className="glass-lens"
-                      transition={LENS_SPRING}
-                    />
-                  )}
-                  <span
-                    className="lens-content"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 5,
-                    }}
-                  >
-                    <Icon size={14} />
-                    {label}
-                  </span>
+                  <Icon size={14} />
+                  {label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </div>
 
@@ -137,42 +140,33 @@ export function AboutTab({
           <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>
             Запас часу на вестибюль та ескалатор
           </div>
-          <div
-            className="pill-toggle"
-            style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}
-          >
-            {[
-              { val: 0, label: '0 хв (перон)' },
-              { val: 3, label: '+3 хв' },
-              { val: 5, label: '+5 хв' },
-            ].map((opt) => {
-              const isActive = bufferMin === opt.val;
-              return (
+          <div className="pill-toggle-wrap">
+            <div className="pill-toggle">
+              <span
+                className="seg-lens"
+                style={{
+                  width: '33.3333%',
+                  transform: `translate3d(${bufferIdx * 100}%, 0, 0)`,
+                }}
+              />
+              {BUFFER_OPTIONS.map((opt) => (
                 <button
                   key={opt.val}
                   type="button"
-                  className={isActive ? 'active' : ''}
+                  className={bufferMin === opt.val ? 'active' : ''}
                   onClick={() => {
                     hapticSelect();
                     onChangeBuffer(opt.val);
                   }}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId="about-buffer-lens"
-                      className="glass-lens"
-                      transition={LENS_SPRING}
-                    />
-                  )}
-                  <span className="lens-content">{opt.label}</span>
+                  {opt.label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Schedule status & disclaimer */}
       <div
         className="glass-card"
         style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.48 }}
