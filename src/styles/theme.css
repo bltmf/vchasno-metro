@@ -182,6 +182,11 @@ input {
   flex-direction: column;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transition: padding-bottom 0.22s ease;
+}
+
+.app-shell.keyboard-open {
+  padding-bottom: 72dvh;
 }
 
 /* Liquid Glass primitives */
@@ -719,15 +724,18 @@ input {
 .alt-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--glass-bg-inner);
+  margin-bottom: 14px;
 }
 
 .alt-tab {
   position: relative;
-  background: var(--glass-bg-inner);
-  border-radius: 13px;
-  padding: 10px 6px;
+  background: transparent;
+  border-radius: 12px;
+  padding: 9px 6px;
   text-align: center;
   cursor: pointer;
   color: var(--text-secondary);
@@ -743,6 +751,12 @@ input {
   z-index: 1;
   font-size: 13px;
   font-weight: 600;
+}
+
+.swipe-stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
 }
 
 .hero-summary-block {

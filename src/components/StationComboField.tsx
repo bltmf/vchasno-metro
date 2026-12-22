@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { CornerDownLeft, Search, X } from 'lucide-react';
+import { CornerDownLeft, X } from 'lucide-react';
 import type { MetroLine, Station } from '../types';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
 import { searchStations } from '../lib/stationSearch';
@@ -21,6 +21,7 @@ interface StationComboFieldProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: (stationId: string) => void;
+  onKeyboardOpenChange?: (open: boolean) => void;
 }
 
 export function StationComboField({
@@ -31,11 +32,14 @@ export function StationComboField({
   isOpen,
   onOpenChange,
   onSelect,
+  onKeyboardOpenChange,
 }: StationComboFieldProps) {
   const [isTyping, setIsTyping] = useState(false);
   const [query, setQuery] = useState('');
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const savedScrollYRef = useRef<number | null>(null);
+  const blurTimerRef = useRef<number | null>(null);
 
   const { allStations, stationById, lineByStation } = useMemo(() => {
     const all: Station[] = [];
@@ -52,6 +56,7 @@ export function StationComboField({
     return { allStations: all, stationById: sMap, lineByStation: lMap };
   }, [lines]);
 
+  // Reset typing state when closed externally
   useEffect(() => {
     if (!isOpen) {
       setIsTyping(false);
@@ -59,12 +64,50 @@ export function StationComboField({
     }
   }, [isOpen]);
 
+  // Handle keyboard open/close: hide bottom dock, scroll station card to top, restore on close
   useEffect(() => {
     if (isOpen && isTyping) {
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [isOpen, isTyping]);
+      if (savedScrollYRef.current === null) {
+        savedScrollYRef.current = window.scrollY;
+      }
+      onKeyboardOpenChange?.(true);
 
+      const focusAndScroll = () => {
+        inputRef.current?.focus({ preventScroll: true });
+        if (wrapRef.current) {
+          const rect = wrapRef.current.getBoundingClientRect();
+          const targetTop = Math.max(0, window.scrollY + rect.top - 12);
+          window.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+      };
+
+      const raf = requestAnimationFrame(() => {
+        focusAndScroll();
+        // Re-align once mobile virtual keyboard finishes resizing viewport
+        window.setTimeout(focusAndScroll, 240);
+      });
+      return () => cancelAnimationFrame(raf);
+    } else if (savedScrollYRef.current !== null) {
+      const prevY = savedScrollYRef.current;
+      savedScrollYRef.current = null;
+      onKeyboardOpenChange?.(false);
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: prevY, behavior: 'smooth' });
+      });
+    }
+  }, [isOpen, isTyping, onKeyboardOpenChange]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (blurTimerRef.current) window.clearTimeout(blurTimerRef.current);
+      if (savedScrollYRef.current !== null) {
+        onKeyboardOpenChange?.(false);
+      }
+    };
+  }, [onKeyboardOpenChange]);
+
+  // Close when clicking outside
   useEffect(() => {
     if (!isOpen) return;
     const onDocPointerDown = (e: PointerEvent) => {
@@ -84,11 +127,13 @@ export function StationComboField({
 
   const handleHeaderClick = () => {
     if (!isOpen) {
+      // 1st click: open list without keyboard
       hapticSelect();
       onOpenChange(true);
       setIsTyping(false);
       setQuery('');
     } else if (!isTyping) {
+      // 2nd click: open keyboard search
       hapticSelect();
       setIsTyping(true);
       setQuery('');
@@ -96,11 +141,12 @@ export function StationComboField({
   };
 
   const handleSelectStation = (stationId: string) => {
+    if (blurTimerRef.current) window.clearTimeout(blurTimerRef.current);
     hapticImpact('light');
     onSelect(stationId);
-    onOpenChange(false);
     setIsTyping(false);
     setQuery('');
+    onOpenChange(false);
     inputRef.current?.blur();
   };
 
@@ -112,6 +158,14 @@ export function StationComboField({
       handleSelectStation(matchedList[0].id);
     }
   };
+
+  const displayMainText = isOpen
+    ? 'Натисніть для вводу'
+    : selectedStation
+      ? selectedStation.name
+      : placeholder;
+
+  const isPlaceholderStyle = isOpen || !selectedStation;
 
   return (
     <motion.div
@@ -149,13 +203,19 @@ export function StationComboField({
                 ref={inputRef}
                 type="text"
                 className="station-combo-input"
-                placeholder="Введіть частину назви..."
+                placeholder="Почніть вводити"
                 value={query}
                 enterKeyHint="done"
                 autoComplete="off"
                 autoCorrect="off"
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => setQuery(e.target.value)}
+                onBlur={() => {
+                  // Delay slightly so clicking a station option in the list still registers cleanly
+                  blurTimerRef.current = window.setTimeout(() => {
+                    setIsTyping(false);
+                  }, 160);
+                }}
               />
               <AnimatePresence>
                 {topMatch && (
@@ -174,40 +234,31 @@ export function StationComboField({
               </AnimatePresence>
             </form>
           ) : (
-            <>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={selectedStation?.id ?? 'placeholder'}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.14, ease: DRAWER_EASE }}
-                  className="station-combo-value"
-                  style={
-                    !selectedStation ? { color: 'var(--text-muted)', fontWeight: 500 } : undefined
-                  }
-                >
-                  {selectedStation ? selectedStation.name : placeholder}
-                </motion.span>
-              </AnimatePresence>
-              {isOpen && (
-                <motion.span
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 0.8 }}
-                  className="station-combo-hint"
-                >
-                  Торкніться ще раз, щоб ввести вручну
-                </motion.span>
-              )}
-            </>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={isOpen ? 'tap-to-type' : selectedStation?.id ?? 'placeholder'}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.14, ease: DRAWER_EASE }}
+                className="station-combo-value"
+                style={
+                  isPlaceholderStyle
+                    ? { color: 'var(--text-muted)', fontWeight: 500 }
+                    : undefined
+                }
+              >
+                {displayMainText}
+              </motion.span>
+            </AnimatePresence>
           )}
         </div>
 
-        {/* Right contextual button anchored strictly to the header row */}
+        {/* Always show close/clear X button whenever open */}
         <AnimatePresence>
           {isOpen && (
             <motion.button
-              key="search-btn"
+              key="close-btn"
               type="button"
               initial={{ opacity: 0, scale: 0.78 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -215,21 +266,23 @@ export function StationComboField({
               whileTap={{ scale: 0.88 }}
               transition={{ duration: 0.15 }}
               className="station-search-btn"
-              aria-label={isTyping ? 'Очистити пошук' : 'Пошук станції'}
+              aria-label={isTyping && query ? 'Очистити пошук' : 'Закрити список'}
+              onPointerDown={(e) => e.preventDefault()}
               onClick={(e) => {
                 e.stopPropagation();
                 hapticSelect();
                 if (isTyping && query) {
                   setQuery('');
-                  inputRef.current?.focus();
-                } else if (isTyping) {
-                  onOpenChange(false);
+                  inputRef.current?.focus({ preventScroll: true });
                 } else {
-                  setIsTyping(true);
+                  setIsTyping(false);
+                  setQuery('');
+                  onOpenChange(false);
+                  inputRef.current?.blur();
                 }
               }}
             >
-              {isTyping ? <X size={15} /> : <Search size={15} />}
+              <X size={15} />
             </motion.button>
           )}
         </AnimatePresence>

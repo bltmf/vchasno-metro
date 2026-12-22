@@ -34,6 +34,7 @@ export function App() {
   const [systemScheme, setSystemScheme] = useState<'light' | 'dark'>(getSystemColorScheme);
   const [bufferMin, setBufferMin] = useState<number>(3);
   const [scheduleData, setScheduleData] = useState<ScheduleData | null>(null);
+  const [keyboardOpen, setKeyboardOpen] = useState<boolean>(false);
 
   const dayType: DayType = dayTypeFromDate(selectedDate);
 
@@ -117,7 +118,7 @@ export function App() {
         <div className="ambient-orb orb-3" />
       </div>
 
-      <div className="app-shell">
+      <div className={`app-shell ${keyboardOpen ? 'keyboard-open' : ''}`}>
         <header className="app-header">
           <div className="brand">
             <motion.div
@@ -176,6 +177,7 @@ export function App() {
                     dayType={dayType}
                     bufferMin={bufferMin}
                     onCycleBuffer={handleCycleBuffer}
+                    onKeyboardOpenChange={setKeyboardOpen}
                   />
                 ) : (
                   <div
@@ -201,40 +203,57 @@ export function App() {
           </AnimatePresence>
         </main>
 
-        <nav className="bottom-nav" aria-label="Основна навігація">
-          <div className="bottom-nav-inner">
-            {navItems.map(({ id, label, Icon }) => {
-              const isActive = activeTab === id;
-              return (
-                <motion.button
-                  key={id}
-                  type="button"
-                  whileTap={{ scale: 0.94 }}
-                  className={`nav-tab ${isActive ? 'active' : ''}`}
-                  onClick={() => {
-                    if (activeTab !== id) hapticSelect();
-                    setActiveTab(id);
-                  }}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="dock-lens"
-                      className="glass-lens"
-                      transition={DOCK_SPRING}
-                    />
-                  )}
-                  <span
-                    className="lens-content"
-                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}
-                  >
-                    <Icon size={19} />
-                    <span>{label}</span>
-                  </span>
-                </motion.button>
-              );
-            })}
-          </div>
-        </nav>
+        <AnimatePresence>
+          {!keyboardOpen && (
+            <motion.nav
+              key="bottom-dock"
+              className="bottom-nav"
+              aria-label="Основна навігація"
+              initial={{ opacity: 0, y: 28 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 28 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="bottom-nav-inner">
+                {navItems.map(({ id, label, Icon }) => {
+                  const isActive = activeTab === id;
+                  return (
+                    <motion.button
+                      key={id}
+                      type="button"
+                      whileTap={{ scale: 0.94 }}
+                      className={`nav-tab ${isActive ? 'active' : ''}`}
+                      onClick={() => {
+                        if (activeTab !== id) hapticSelect();
+                        setActiveTab(id);
+                      }}
+                    >
+                      {isActive && (
+                        <motion.span
+                          layoutId="dock-lens"
+                          className="glass-lens"
+                          transition={DOCK_SPRING}
+                        />
+                      )}
+                      <span
+                        className="lens-content"
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 3,
+                        }}
+                      >
+                        <Icon size={19} />
+                        <span>{label}</span>
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </motion.nav>
+          )}
+        </AnimatePresence>
       </div>
     </MotionConfig>
   );
