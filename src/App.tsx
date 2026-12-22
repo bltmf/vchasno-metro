@@ -106,11 +106,11 @@ export function App() {
       <header className="app-header">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
-            <div className="brand-stripes">
-              <span style={{ height: 16, backgroundColor: '#D32C33' }} />
-              <span style={{ height: 21, backgroundColor: '#0D79AF' }} />
-              <span style={{ height: 13, backgroundColor: '#00914D' }} />
-            </div>
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt="Вчасно"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
           </div>
           <div>
             <div className="brand-title">Вчасно</div>

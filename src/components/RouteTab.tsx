@@ -269,6 +269,13 @@ export function RouteTab({ data, dayType, savedRoutes, onToggleSaveRoute }: Rout
         </div>
       ) : activeTrip && calc ? (
         <div className="card">
+          {calc.afterCloseNotice && (
+            <div className="warn-banner" style={{ marginTop: 0, marginBottom: 12 }}>
+              <strong>Вхід у метро вже зачинений:</strong> вестибюлі працюють до 22:00. Показано
+              останній рейс дня (потрібно зайти до 22:00).
+            </div>
+          )}
+
           {calc.alternatives.length > 1 && (
             <div
               className="alt-tabs"
@@ -304,7 +311,11 @@ export function RouteTab({ data, dayType, savedRoutes, onToggleSaveRoute }: Rout
           <div className="hero-summary">
             <div>
               <div className="hero-enter-label">
-                {bufferMin > 0 ? 'Зайти у вестибюль о' : 'Посадка у вагон о'}
+                {activeTrip.clampedTo22Close
+                  ? 'Зайти у вестибюль до'
+                  : bufferMin > 0
+                    ? 'Зайти у вестибюль о'
+                    : 'Посадка у вагон о'}
               </div>
               <div className="hero-enter-time">{formatMin(activeTrip.enterLobbyMin)}</div>
             </div>
@@ -363,7 +374,7 @@ export function RouteTab({ data, dayType, savedRoutes, onToggleSaveRoute }: Rout
                         Пересадка {prevTransfer.fromStation.name} → {prevTransfer.toStation.name} (
                         {prevTransfer.walkMinutes} хв)
                       </span>
-                      <span>
+                      <span style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>
                         очікування: <strong>{prevTransfer.waitMinutes} хв</strong>
                       </span>
                     </div>

@@ -71,6 +71,7 @@ export interface TripOption {
   totalMinutes: number;
   deltaFromTargetMin: number; // <= 0 means on time / early; > 0 means late
   requiresBefore22Entry: boolean;
+  clampedTo22Close?: boolean;
   /** Optional smart hint when a 2-transfer path beats a 1-transfer path */
   smartHint?: string;
 }

@@ -10,6 +10,19 @@ import type {
   TripOption,
 } from '../types';
 
+export const LOBBY_CLOSE_MIN = 22 * 60; // 22:00
+
+function clampLobbyEntry(rawEnterMin: number, exitMin: number, hasStarOrLateTrain: boolean) {
+  const clampedTo22Close = rawEnterMin > LOBBY_CLOSE_MIN;
+  const enterLobbyMin = clampedTo22Close ? LOBBY_CLOSE_MIN : rawEnterMin;
+  return {
+    enterLobbyMin,
+    totalMinutes: exitMin - enterLobbyMin,
+    requiresBefore22Entry: hasStarOrLateTrain || clampedTo22Close || rawEnterMin >= LOBBY_CLOSE_MIN,
+    clampedTo22Close,
+  };
+}
+
 export function formatMin(totalMinutes: number): string {
   const norm = ((totalMinutes % 1440) + 1440) % 1440;
   const h = Math.floor(norm / 60);
@@ -129,20 +142,22 @@ function buildOneTransferTrips(
     const deps2 = data.schedules[dayType]?.[hub2.id]?.[term2.id] ?? [];
     for (const dep2 of deps2) {
       const leg2 = resolveLeg(data, dayType, toLine, hub2, toSt, dep2);
-      const enterMin = leg2.departMin - walkMin - entryBufferMinutes;
+      const rawEnter = leg2.departMin - walkMin - entryBufferMinutes;
       const exitMin = leg2.arriveMin + entryBufferMinutes;
+      const entry = clampLobbyEntry(rawEnter, exitMin, leg2.requiresBefore22Entry);
       options.push({
         legs: [leg2],
         transfers: [{ fromStation: hub1, toStation: hub2, walkMinutes: walkMin, waitMinutes: 0 }],
         transfersCount: 1,
         entryBufferMinutes,
-        enterLobbyMin: enterMin,
+        enterLobbyMin: entry.enterLobbyMin,
         boardFirstTrainMin: leg2.departMin,
         arrivePlatformMin: leg2.arriveMin,
         exitSurfaceMin: exitMin,
-        totalMinutes: exitMin - enterMin,
+        totalMinutes: entry.totalMinutes,
         deltaFromTargetMin: 0,
-        requiresBefore22Entry: leg2.requiresBefore22Entry || enterMin >= 22 * 60,
+        requiresBefore22Entry: entry.requiresBefore22Entry,
+        clampedTo22Close: entry.clampedTo22Close,
       });
     }
     return options;
@@ -153,21 +168,23 @@ function buildOneTransferTrips(
     const deps1 = data.schedules[dayType]?.[fromSt.id]?.[term1.id] ?? [];
     for (const dep1 of deps1) {
       const leg1 = resolveLeg(data, dayType, fromLine, fromSt, hub1, dep1);
-      const enterMin = leg1.departMin - entryBufferMinutes;
+      const rawEnter = leg1.departMin - entryBufferMinutes;
       const arriveHub2 = leg1.arriveMin + walkMin;
       const exitMin = arriveHub2 + entryBufferMinutes;
+      const entry = clampLobbyEntry(rawEnter, exitMin, leg1.requiresBefore22Entry);
       options.push({
         legs: [leg1],
         transfers: [{ fromStation: hub1, toStation: hub2, walkMinutes: walkMin, waitMinutes: 0 }],
         transfersCount: 1,
         entryBufferMinutes,
-        enterLobbyMin: enterMin,
+        enterLobbyMin: entry.enterLobbyMin,
         boardFirstTrainMin: leg1.departMin,
         arrivePlatformMin: arriveHub2,
         exitSurfaceMin: exitMin,
-        totalMinutes: exitMin - enterMin,
+        totalMinutes: entry.totalMinutes,
         deltaFromTargetMin: 0,
-        requiresBefore22Entry: leg1.requiresBefore22Entry || enterMin >= 22 * 60,
+        requiresBefore22Entry: entry.requiresBefore22Entry,
+        clampedTo22Close: entry.clampedTo22Close,
       });
     }
     return options;
@@ -185,8 +202,13 @@ function buildOneTransferTrips(
     if (!dep2) continue;
 
     const leg2 = resolveLeg(data, dayType, toLine, hub2, toSt, dep2);
-    const enterMin = leg1.departMin - entryBufferMinutes;
+    const rawEnter = leg1.departMin - entryBufferMinutes;
     const exitMin = leg2.arriveMin + entryBufferMinutes;
+    const entry = clampLobbyEntry(
+      rawEnter,
+      exitMin,
+      leg1.requiresBefore22Entry || leg2.requiresBefore22Entry
+    );
     options.push({
       legs: [leg1, leg2],
       transfers: [
@@ -199,14 +221,14 @@ function buildOneTransferTrips(
       ],
       transfersCount: 1,
       entryBufferMinutes,
-      enterLobbyMin: enterMin,
+      enterLobbyMin: entry.enterLobbyMin,
       boardFirstTrainMin: leg1.departMin,
       arrivePlatformMin: leg2.arriveMin,
       exitSurfaceMin: exitMin,
-      totalMinutes: exitMin - enterMin,
+      totalMinutes: entry.totalMinutes,
       deltaFromTargetMin: 0,
-      requiresBefore22Entry:
-        leg1.requiresBefore22Entry || leg2.requiresBefore22Entry || enterMin >= 22 * 60,
+      requiresBefore22Entry: entry.requiresBefore22Entry,
+      clampedTo22Close: entry.clampedTo22Close,
     });
   }
 
@@ -263,8 +285,13 @@ function buildTwoTransferTrips(
     if (!dep2) continue;
 
     const leg2 = resolveLeg(data, dayType, toLine, link2.hubB, toSt, dep2);
-    const enterMin = leg1.departMin - entryBufferMinutes;
+    const rawEnter = leg1.departMin - entryBufferMinutes;
     const exitMin = leg2.arriveMin + entryBufferMinutes;
+    const entry = clampLobbyEntry(
+      rawEnter,
+      exitMin,
+      leg1.requiresBefore22Entry || legM.requiresBefore22Entry || leg2.requiresBefore22Entry
+    );
 
     options.push({
       legs: [leg1, legM, leg2],
@@ -284,17 +311,14 @@ function buildTwoTransferTrips(
       ],
       transfersCount: 2,
       entryBufferMinutes,
-      enterLobbyMin: enterMin,
+      enterLobbyMin: entry.enterLobbyMin,
       boardFirstTrainMin: leg1.departMin,
       arrivePlatformMin: leg2.arriveMin,
       exitSurfaceMin: exitMin,
-      totalMinutes: exitMin - enterMin,
+      totalMinutes: entry.totalMinutes,
       deltaFromTargetMin: 0,
-      requiresBefore22Entry:
-        leg1.requiresBefore22Entry ||
-        legM.requiresBefore22Entry ||
-        leg2.requiresBefore22Entry ||
-        enterMin >= 22 * 60,
+      requiresBefore22Entry: entry.requiresBefore22Entry,
+      clampedTo22Close: entry.clampedTo22Close,
     });
   }
 
@@ -361,24 +385,27 @@ function buildAllCandidateTrips(
   if (fromLine.id === toLine.id) {
     const terminal = getTerminalForRide(fromLine, fromSt, toSt);
     const deps = data.schedules[dayType]?.[fromSt.id]?.[terminal.id] ?? [];
-    return deps.map((dep) => {
+    const direct = deps.map((dep) => {
       const leg = resolveLeg(data, dayType, fromLine, fromSt, toSt, dep);
-      const enterMin = leg.departMin - entryBufferMinutes;
+      const rawEnter = leg.departMin - entryBufferMinutes;
       const exitMin = leg.arriveMin + entryBufferMinutes;
+      const entry = clampLobbyEntry(rawEnter, exitMin, leg.requiresBefore22Entry);
       return {
         legs: [leg],
         transfers: [],
         transfersCount: 0,
         entryBufferMinutes,
-        enterLobbyMin: enterMin,
+        enterLobbyMin: entry.enterLobbyMin,
         boardFirstTrainMin: leg.departMin,
         arrivePlatformMin: leg.arriveMin,
         exitSurfaceMin: exitMin,
-        totalMinutes: exitMin - enterMin,
+        totalMinutes: entry.totalMinutes,
         deltaFromTargetMin: 0,
-        requiresBefore22Entry: leg.requiresBefore22Entry || enterMin >= 22 * 60,
+        requiresBefore22Entry: entry.requiresBefore22Entry,
+        clampedTo22Close: entry.clampedTo22Close,
       };
     });
+    return pruneDominatedTrips(direct);
   }
 
   const oneTransfer = buildOneTransferTrips(
@@ -430,6 +457,7 @@ function buildAllCandidateTrips(
 export interface RouteCalculationResult {
   recommendedIndex: number;
   alternatives: TripOption[]; // Up to 3 options: [earlier, recommended, later]
+  afterCloseNotice?: boolean;
 }
 
 export function calculateTrips(
@@ -473,6 +501,7 @@ export function calculateTrips(
     }));
 
     let bestIdx = annotated.findIndex((opt) => opt.enterLobbyMin >= targetMin);
+    const afterCloseNotice = bestIdx === -1 && targetMin > LOBBY_CLOSE_MIN;
     if (bestIdx === -1) bestIdx = annotated.length - 1;
 
     const start = Math.max(0, bestIdx - 1);
@@ -480,6 +509,7 @@ export function calculateTrips(
     return {
       recommendedIndex: bestIdx - start,
       alternatives: annotated.slice(start, end),
+      afterCloseNotice,
     };
   }
 }
