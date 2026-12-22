@@ -132,30 +132,32 @@ export function PlanTab({
           }}
         />
 
-        <AnimatePresence>
-          {!openField && (fromId || toId) && (
-            <motion.button
-              key="swap-btn"
-              type="button"
-              className="swap-float-btn"
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.7 }}
-              whileTap={{ scale: 0.88 }}
-              transition={LENS_SPRING}
-              onClick={handleSwap}
-              aria-label="Поміняти станції місцями"
-            >
-              <motion.span
-                animate={{ rotate: swapCount * 180 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-                style={{ display: 'inline-flex' }}
+        <div className="swap-float-anchor">
+          <AnimatePresence>
+            {!openField && (fromId || toId) && (
+              <motion.button
+                key="swap-btn"
+                type="button"
+                className="swap-float-btn"
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.7 }}
+                whileTap={{ scale: 0.88 }}
+                transition={LENS_SPRING}
+                onClick={handleSwap}
+                aria-label="Поміняти станції місцями"
               >
-                <ArrowUpDown size={16} />
-              </motion.span>
-            </motion.button>
-          )}
-        </AnimatePresence>
+                <motion.span
+                  animate={{ rotate: swapCount * 180 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                  style={{ display: 'inline-flex' }}
+                >
+                  <ArrowUpDown size={16} />
+                </motion.span>
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
 
         <StationComboField
           label="Кінцева станція"

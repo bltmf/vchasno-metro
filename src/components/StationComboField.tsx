@@ -114,11 +114,16 @@ export function StationComboField({
   };
 
   return (
-    <div ref={wrapRef} className="station-combo-wrap">
+    <motion.div
+      ref={wrapRef}
+      layout
+      transition={{ duration: 0.24, ease: DRAWER_EASE }}
+      className={`station-combo-card ${isOpen ? 'is-open' : ''}`}
+    >
       <div
         role="button"
         tabIndex={0}
-        className={`station-combo-trigger ${isOpen ? 'is-open' : ''}`}
+        className="station-combo-header"
         onClick={handleHeaderClick}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !isTyping) handleHeaderClick();
@@ -188,7 +193,7 @@ export function StationComboField({
               {isOpen && (
                 <motion.span
                   initial={{ opacity: 0 }}
-                  animate={{ opacity: 0.85 }}
+                  animate={{ opacity: 0.8 }}
                   className="station-combo-hint"
                 >
                   Торкніться ще раз, щоб ввести вручну
@@ -197,48 +202,48 @@ export function StationComboField({
             </>
           )}
         </div>
+
+        {/* Right contextual button anchored strictly to the header row */}
+        <AnimatePresence>
+          {isOpen && (
+            <motion.button
+              key="search-btn"
+              type="button"
+              initial={{ opacity: 0, scale: 0.78 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.78 }}
+              whileTap={{ scale: 0.88 }}
+              transition={{ duration: 0.15 }}
+              className="station-search-btn"
+              aria-label={isTyping ? 'Очистити пошук' : 'Пошук станції'}
+              onClick={(e) => {
+                e.stopPropagation();
+                hapticSelect();
+                if (isTyping && query) {
+                  setQuery('');
+                  inputRef.current?.focus();
+                } else if (isTyping) {
+                  onOpenChange(false);
+                } else {
+                  setIsTyping(true);
+                }
+              }}
+            >
+              {isTyping ? <X size={15} /> : <Search size={15} />}
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Right contextual button */}
-      <AnimatePresence>
-        {isOpen && (
-          <motion.button
-            key="search-btn"
-            type="button"
-            initial={{ opacity: 0, scale: 0.78 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.78 }}
-            whileTap={{ scale: 0.88 }}
-            transition={{ duration: 0.15 }}
-            className="station-search-btn"
-            aria-label={isTyping ? 'Очистити пошук' : 'Пошук станції'}
-            onClick={(e) => {
-              e.stopPropagation();
-              hapticSelect();
-              if (isTyping && query) {
-                setQuery('');
-                inputRef.current?.focus();
-              } else if (isTyping) {
-                onOpenChange(false);
-              } else {
-                setIsTyping(true);
-              }
-            }}
-          >
-            {isTyping ? <X size={15} /> : <Search size={15} />}
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      {/* Reversible animated inline Liquid Glass dropdown */}
+      {/* Seamless embedded list inside the SAME expanding card */}
       <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div
             key="dropdown"
-            initial={{ height: 0, opacity: 0, y: -6 }}
-            animate={{ height: 'auto', opacity: 1, y: 0 }}
-            exit={{ height: 0, opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: DRAWER_EASE }}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.24, ease: DRAWER_EASE }}
             style={{ overflow: 'hidden' }}
           >
             <div className="station-dropdown">
@@ -331,6 +336,6 @@ export function StationComboField({
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }
