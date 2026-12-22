@@ -1,0 +1,36 @@
+name: Sync Kharkiv Metro Schedule
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch latest schedules from metro.kharkiv.ua
+        run: node scripts/fetch-schedule.mjs
+
+      - name: Commit if schedule changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet public/data/schedule.json; then
+            git add public/data/schedule.json
+            git commit -m "chore: sync metro.kharkiv.ua schedule"
+            git push
+          else
+            echo "Schedule unchanged"
+          fi
