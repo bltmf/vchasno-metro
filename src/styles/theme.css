@@ -1120,15 +1120,15 @@ input {
 }
 
 .vmap-standalone {
-  margin: -6px -10px -16px;
-  height: calc(100dvh - 164px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  margin: -6px -10px -30px;
+  height: calc(100dvh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   min-height: 400px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .vmap-stage-wrap {
@@ -1146,6 +1146,8 @@ input {
   position: relative;
   width: min(100cqw, calc(100cqh * 648 / 884));
   height: min(100cqh, calc(100cqw * 884 / 648));
+  will-change: transform;
+  transition: transform 0.34s var(--smooth-ease);
 }
 
 .vmap-plaque-layer {
@@ -1322,7 +1324,7 @@ input {
   cursor: pointer;
 }
 
-/* Fixed-height bottom bar slot so route selection never expands height or triggers page scroll */
+/* Fixed-height bottom bar slot lowered snugly near the bottom nav dock with unclipped shadow */
 .vmap-bar-slot {
   width: 100%;
   height: 58px;
@@ -1331,6 +1333,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: visible;
 }
 
 /* Compact floating Liquid Glass route summary bar */
@@ -1388,10 +1391,596 @@ input {
 }
 
 .vmap-idle-hint {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
   text-align: center;
   padding: 2px 12px;
+}
+
+/* === Station Info Modal (Double-tap on map) === */
+.st-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 16, 20, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px
+    calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+.st-modal-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 86dvh;
+  border-radius: 26px;
+  background: var(--bg-app);
+  box-shadow: var(--glass-specular), 0 24px 64px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.st-hero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9.6;
+  max-height: 220px;
+  flex-shrink: 0;
+  background: var(--glass-bg-inner);
+  overflow: hidden;
+}
+
+.st-hero-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.st-hero-img.loaded {
+  opacity: 1;
+}
+
+.st-hero-fallback {
+  width: 100%;
+  height: 100%;
+}
+
+.st-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(18, 19, 23, 0.92) 0%,
+    rgba(18, 19, 23, 0.46) 44%,
+    rgba(18, 19, 23, 0.14) 100%
+  );
+  pointer-events: none;
+}
+
+.st-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(24, 25, 30, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.st-close-btn:active {
+  transform: scale(0.9);
+  background: rgba(24, 25, 30, 0.82);
+}
+
+.st-hero-title-wrap {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-line-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  align-self: flex-start;
+  padding: 3px 9px 3px 4px;
+  border-radius: 999px;
+  background: rgba(20, 21, 26, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.st-line-num {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-line-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.st-hero-name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.st-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Transfer hub 2-station switcher */
+.st-hub-switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--glass-bg-inner);
+}
+
+.st-hub-tab {
+  position: relative;
+  z-index: 1;
+  padding: 8px 10px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  min-width: 0;
+  transition: color 0.16s ease;
+}
+
+.st-hub-tab.active {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.st-hub-tab-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.st-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.st-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.st-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.st-sec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.st-day-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--glass-bg-inner);
+}
+
+.st-day-btn {
+  position: relative;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.st-day-btn.active {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Nearest trains cards */
+.st-trains-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.st-train-card {
+  background: var(--glass-bg);
+  border-radius: 16px;
+  padding: 11px 13px;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.st-train-dir {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.st-train-times-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.st-train-primary {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.st-train-big-time {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.st-train-eta {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.st-train-next-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.st-time-chip {
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: var(--glass-bg-inner);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.st-train-ended {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.st-star-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding-left: 2px;
+}
+
+/* Surface transport (trams & trolleybuses) */
+.st-transport-box {
+  background: var(--glass-bg);
+  border-radius: 16px;
+  padding: 11px 13px;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.st-transport-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.st-transport-kind {
+  font-size: 11px;
+  font-weight: 700;
+  width: 72px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+
+.st-transport-kind.tram {
+  color: #d95561;
+}
+
+[data-theme='dark'] .st-transport-kind.tram {
+  color: #f6979d;
+}
+
+.st-transport-kind.trolley {
+  color: #386b94;
+}
+
+[data-theme='dark'] .st-transport-kind.trolley {
+  color: #79b4e2;
+}
+
+.st-route-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: 1;
+}
+
+.st-route-chip {
+  min-width: 28px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.st-route-chip.tram {
+  background: rgba(217, 85, 97, 0.14);
+  color: #c23946;
+}
+
+[data-theme='dark'] .st-route-chip.tram {
+  background: rgba(246, 151, 157, 0.16);
+  color: #f9b0b5;
+}
+
+.st-route-chip.trolley {
+  background: rgba(56, 107, 148, 0.14);
+  color: #2c5b82;
+}
+
+[data-theme='dark'] .st-route-chip.trolley {
+  background: rgba(121, 180, 226, 0.16);
+  color: #96c8ef;
+}
+
+/* Bus terminals & Landmarks tiles */
+.st-info-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.st-info-tile,
+.st-landmark-tile {
+  background: var(--glass-bg);
+  border-radius: 15px;
+  padding: 10px 12px;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.st-info-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--glass-bg-inner);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.st-svg-icon path {
+  fill: currentColor;
+}
+
+.st-landmark-art {
+  width: 52px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--glass-bg-inner);
+  padding: 5px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.st-landmark-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.st-landmark-svg path {
+  fill: var(--text-primary);
+  opacity: 0.78;
+}
+
+.st-info-label {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+/* Full station schedule accordion */
+.st-full-sched-toggle {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.st-chev {
+  color: var(--text-secondary);
+  transition: transform 0.22s var(--smooth-ease);
+}
+
+.st-chev.open {
+  transform: rotate(180deg);
+}
+
+.st-full-sched-body {
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.st-dir-switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--glass-bg-inner);
+}
+
+.st-dir-btn {
+  position: relative;
+  z-index: 1;
+  padding: 7px 8px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.st-dir-btn.active {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.st-hour-table {
+  background: var(--glass-bg);
+  border-radius: 16px;
+  padding: 8px 11px;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.st-hour-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.st-hour-col {
+  width: 24px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.st-min-col {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  flex: 1;
+}
+
+.st-min-val {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.st-min-val.is-past {
+  color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.st-min-val.is-next {
+  font-weight: 800;
+  opacity: 1;
+}
+
+.st-copyright {
+  margin: 2px 2px 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -249,7 +249,9 @@ export function App() {
                 style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
               />
             </div>
-            <div className="brand-title">Вчасно</div>
+            <div className="brand-title">
+              {activeTab === 'map' ? 'Схема метро' : 'Вчасно'}
+            </div>
           </div>
 
           <button
@@ -263,7 +265,7 @@ export function App() {
           </button>
         </header>
 
-        <main className="app-content" style={{ overflowX: 'hidden' }}>
+        <main className="app-content" style={{ overflowX: 'clip' }}>
           <AnimatePresence mode="wait" custom={tabDir} initial={false}>
             <motion.div
               key={activeTab}

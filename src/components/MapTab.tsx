@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, RotateCcw, X } from 'lucide-react';
 import verticalSvgRaw from '../assets/map-vertical.svg?raw';
 import type { DayType, ScheduleData } from '../types';
@@ -13,42 +13,29 @@ import {
 import { STATION_TICKS } from '../lib/stationTicks';
 import { MAP_DECOR_ICONS } from '../lib/mapDecorations';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
+import { StationInfoModal } from './StationInfoModal';
 
 interface MapTabProps {
   data: ScheduleData | null;
   dayType: DayType;
 }
 
-interface PlacedDecor {
+interface PlacedTerminal {
   key: string;
-  icon: keyof typeof MAP_DECOR_ICONS;
-  kind: 'landmark' | 'terminal';
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
-// Carefully placed in clean whitespace opposite each station's text label (zero overlap)
-const MAP_DECORATIONS: PlacedDecor[] = [
-  // Bus terminals / stations (no text, exact icon from Вестибюль.svg)
-  { key: 'bus-kholodna', icon: 'busTerminal', kind: 'terminal', x: 322, y: 631, w: 17, h: 17 },
-  { key: 'bus-tsentr', icon: 'busTerminal', kind: 'terminal', x: 320, y: 759, w: 17, h: 17 },
-  { key: 'bus-levada', icon: 'busTerminal', kind: 'terminal', x: 320, y: 887, w: 17, h: 17 },
-  { key: 'bus-traktor', icon: 'busTerminal', kind: 'terminal', x: 320, y: 1336, w: 17, h: 17 },
-  { key: 'bus-industr', icon: 'busTerminal', kind: 'terminal', x: 322, y: 1400, w: 17, h: 17 },
-  { key: 'bus-saltivska', icon: 'busTerminal', kind: 'terminal', x: 488, y: 1336, w: 17, h: 17 },
-
-  // Authentic landmark silhouettes from Вестибюль.svg
-  { key: 'lm-vokzal', icon: 'railwayStation', kind: 'landmark', x: 320, y: 692, w: 54, h: 22 },
-  { key: 'lm-cathedral', icon: 'cathedral', kind: 'landmark', x: 344, y: 750, w: 20, h: 32 },
-  { key: 'lm-spire', icon: 'spireHouse', kind: 'landmark', x: 325, y: 842, w: 36, h: 25 },
-  { key: 'lm-metalist', icon: 'metalistStadium', kind: 'landmark', x: 326, y: 996, w: 52, h: 15 },
-  { key: 'lm-palats', icon: 'palatsSportu', kind: 'landmark', x: 320, y: 1144, w: 58, h: 15 },
-  { key: 'lm-mirror', icon: 'mirrorStream', kind: 'landmark', x: 492, y: 828, w: 15, h: 38 },
-  { key: 'lm-lovers', icon: 'loversArch', kind: 'landmark', x: 432, y: 896, w: 34, h: 19 },
-  { key: 'lm-khemz', icon: 'khemzPalace', kind: 'landmark', x: 376, y: 930, w: 34, h: 17 },
-  { key: 'lm-students', icon: 'studentsPalace', kind: 'landmark', x: 472, y: 1009, w: 36, h: 29 },
+// Authentic bus terminal icons (no text labels) from Вестибюль.svg
+const BUS_TERMINAL_MARKS: PlacedTerminal[] = [
+  { key: 'bus-kholodna', x: 322, y: 631, w: 17, h: 17 },
+  { key: 'bus-tsentr', x: 320, y: 759, w: 17, h: 17 },
+  { key: 'bus-levada', x: 320, y: 887, w: 17, h: 17 },
+  { key: 'bus-traktor', x: 320, y: 1336, w: 17, h: 17 },
+  { key: 'bus-industr', x: 322, y: 1400, w: 17, h: 17 },
+  { key: 'bus-saltivska', x: 488, y: 1336, w: 17, h: 17 },
 ];
 
 function plaqueToPercentStyle(node: MapNode): React.CSSProperties {
@@ -62,9 +49,27 @@ function plaqueToPercentStyle(node: MapNode): React.CSSProperties {
 }
 
 export function MapTab({ data, dayType }: MapTabProps) {
-  const [startNodeId, setStartNodeId] = useState<string | null>(null);
-  const [endNodeId, setEndNodeId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ startId: string | null; endId: string | null }>({
+    startId: null,
+    endId: null,
+  });
+  const startNodeId = selection.startId;
+  const endNodeId = selection.endId;
   const [routeAnimKey, setRouteAnimKey] = useState<number>(0);
+
+  // Double-tap station inspection + smooth map zoom target
+  const [inspectedNode, setInspectedNode] = useState<MapNode | null>(null);
+  const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
+
+  const pendingTapRef = useRef<{ node: MapNode; timer: number } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pendingTapRef.current) {
+        window.clearTimeout(pendingTapRef.current.timer);
+      }
+    };
+  }, []);
 
   const stationNameById = useMemo(() => {
     const m = new Map<string, string>();
@@ -208,44 +213,75 @@ export function MapTab({ data, dayType }: MapTabProps) {
     return rules.join('\n');
   }, [routeVisual, routeAnimKey]);
 
+  const commitSingleTap = (node: MapNode) => {
+    setSelection((prev) => {
+      if (!prev.startId) {
+        hapticSelect();
+        return { startId: node.id, endId: null };
+      }
+
+      if (prev.startId === node.id && !prev.endId) {
+        hapticSelect();
+        return { startId: null, endId: null };
+      }
+
+      if (!prev.endId) {
+        hapticImpact('medium');
+        setRouteAnimKey((k) => k + 1);
+        return { startId: prev.startId, endId: node.id };
+      }
+
+      hapticSelect();
+      return { startId: node.id, endId: null };
+    });
+  };
+
+  const openStationInfo = (node: MapNode) => {
+    hapticImpact('medium');
+    const px = ((node.x - MAP_VIEWBOX.x) / MAP_VIEWBOX.w) * 100;
+    const py = ((node.y - MAP_VIEWBOX.y) / MAP_VIEWBOX.h) * 100;
+    setZoomOrigin({ x: px, y: py });
+    setInspectedNode(node);
+  };
+
   const handleTapNode = (node: MapNode) => {
-    if (!startNodeId) {
-      hapticSelect();
-      setStartNodeId(node.id);
-      setEndNodeId(null);
+    const pending = pendingTapRef.current;
+
+    // Second tap on the SAME station within 260ms -> zoom in + open station info
+    if (pending && pending.node.id === node.id) {
+      window.clearTimeout(pending.timer);
+      pendingTapRef.current = null;
+      openStationInfo(node);
       return;
     }
 
-    if (startNodeId === node.id && !endNodeId) {
-      hapticSelect();
-      setStartNodeId(null);
-      return;
+    // If another station had a pending single tap, commit it immediately
+    if (pending) {
+      window.clearTimeout(pending.timer);
+      pendingTapRef.current = null;
+      commitSingleTap(pending.node);
     }
 
-    if (!endNodeId) {
-      hapticImpact('medium');
-      setEndNodeId(node.id);
-      setRouteAnimKey((k) => k + 1);
-      return;
-    }
+    const timer = window.setTimeout(() => {
+      pendingTapRef.current = null;
+      commitSingleTap(node);
+    }, 240);
 
-    hapticSelect();
-    setStartNodeId(node.id);
-    setEndNodeId(null);
+    pendingTapRef.current = { node, timer };
   };
 
   const handleSwap = () => {
-    if (!startNodeId || !endNodeId) return;
-    hapticImpact('light');
-    setStartNodeId(endNodeId);
-    setEndNodeId(startNodeId);
-    setRouteAnimKey((k) => k + 1);
+    setSelection((prev) => {
+      if (!prev.startId || !prev.endId) return prev;
+      hapticImpact('light');
+      setRouteAnimKey((k) => k + 1);
+      return { startId: prev.endId, endId: prev.startId };
+    });
   };
 
   const handleReset = () => {
     hapticSelect();
-    setStartNodeId(null);
-    setEndNodeId(null);
+    setSelection({ startId: null, endId: null });
   };
 
   const getNodeLabel = (node: MapNode | null): string => {
@@ -260,162 +296,177 @@ export function MapTab({ data, dayType }: MapTabProps) {
     ? trip.legs[trip.legs.length - 1]?.toStation.name ?? getNodeLabel(endNode)
     : getNodeLabel(endNode);
 
+  const stageZoomStyle: React.CSSProperties = {
+    transformOrigin: `${zoomOrigin.x.toFixed(2)}% ${zoomOrigin.y.toFixed(2)}%`,
+    transform: inspectedNode
+      ? `translate3d(${((50 - zoomOrigin.x) * 0.35).toFixed(2)}%, ${(
+          (42 - zoomOrigin.y) *
+          0.35
+        ).toFixed(2)}%, 0) scale(2.45)`
+      : 'translate3d(0, 0, 0) scale(1)',
+  };
+
+  const busIcon = MAP_DECOR_ICONS.busTerminal;
+
   return (
     <div className="vmap-standalone">
       {routeRevealCss && <style>{routeRevealCss}</style>}
 
       {/* Viewport-fitted vertical map — never causes overflow/scroll */}
       <div className="vmap-stage-wrap">
-        <div className={`vmap-stage ${routeVisual ? 'has-route' : ''}`}>
-        {/* Layer 0: Liquid Glass plaques BEHIND selected start & end stations + labels */}
-        <div className="vmap-plaque-layer" aria-hidden="true">
-          {startNode && (
-            <div
-              key={`plaque-start-${startNode.id}`}
-              className="vmap-glass-plaque"
-              style={plaqueToPercentStyle(startNode)}
-            />
-          )}
-          {endNode && (
-            <div
-              key={`plaque-end-${endNode.id}-${routeAnimKey}`}
-              className="vmap-glass-plaque"
-              style={{
-                ...plaqueToPercentStyle(endNode),
-                animationDelay: routeVisual
-                  ? `${Math.max(0, routeVisual.endRevealMs - 80)}ms`
-                  : '0ms',
-              }}
-            />
-          )}
-        </div>
-
-        {/* Layer 0.5: Authentic decorative landmarks & bus terminal icons from Вестибюль.svg */}
-        <svg className="vmap-decor-layer" viewBox="96 552 648 884" aria-hidden="true">
-          {MAP_DECORATIONS.map((dec) => {
-            const g = MAP_DECOR_ICONS[dec.icon];
-            if (!g) return null;
-            return (
-              <svg
-                key={dec.key}
-                x={dec.x}
-                y={dec.y}
-                width={dec.w}
-                height={dec.h}
-                viewBox={g.viewBox}
-                className={dec.kind === 'terminal' ? 'vmap-decor-terminal' : 'vmap-decor-landmark'}
-              >
-                {g.paths.map((d, i) => (
-                  <path key={i} d={d} />
-                ))}
-              </svg>
-            );
-          })}
-        </svg>
-
-        {/* Layer 1: Base vertical vector map */}
         <div
-          className="vmap-layer"
-          dangerouslySetInnerHTML={{ __html: verticalSvgRaw }}
-          aria-hidden="true"
-        />
-
-        {/* Layer 2: Synchronized animated route strokes, ticks, transfer hubs + hit targets */}
-        <svg
-          className="vmap-overlay"
-          viewBox="96 552 648 884"
-          role="img"
-          aria-label="Інтерактивна схема харківського метрополітену"
+          className={`vmap-stage ${routeVisual ? 'has-route' : ''} ${
+            inspectedNode ? 'is-zoomed' : ''
+          }`}
+          style={stageZoomStyle}
         >
-          <defs>
-            <linearGradient id="ov-hub-red-blue" x1="0%" y1="75%" x2="100%" y2="25%">
-              <stop offset="18%" stopColor="#d32c33" />
-              <stop offset="82%" stopColor="#0d79af" />
-            </linearGradient>
-            <linearGradient id="ov-hub-red-green" x1="0%" y1="25%" x2="100%" y2="75%">
-              <stop offset="18%" stopColor="#d32c33" />
-              <stop offset="82%" stopColor="#00914d" />
-            </linearGradient>
-            <linearGradient id="ov-hub-green-blue" x1="50%" y1="0%" x2="50%" y2="100%">
-              <stop offset="18%" stopColor="#00914d" />
-              <stop offset="82%" stopColor="#0d79af" />
-            </linearGradient>
-          </defs>
+          {/* Layer 0: Liquid Glass plaques BEHIND selected start & end stations + labels */}
+          <div className="vmap-plaque-layer" aria-hidden="true">
+            {startNode && (
+              <div
+                key={`plaque-start-${startNode.id}`}
+                className="vmap-glass-plaque"
+                style={plaqueToPercentStyle(startNode)}
+              />
+            )}
+            {endNode && (
+              <div
+                key={`plaque-end-${endNode.id}-${routeAnimKey}`}
+                className="vmap-glass-plaque"
+                style={{
+                  ...plaqueToPercentStyle(endNode),
+                  animationDelay: routeVisual
+                    ? `${Math.max(0, routeVisual.endRevealMs - 80)}ms`
+                    : '0ms',
+                }}
+              />
+            )}
+          </div>
 
-          {routeVisual && (
-            <g key={routeAnimKey}>
-              {routeVisual.legs.map((leg, idx) => (
-                <path
-                  key={`leg-${idx}`}
-                  d={leg.d}
-                  fill="none"
-                  stroke={leg.color}
-                  strokeWidth={8.4}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  pathLength={100}
-                  className="vmap-route-stroke"
-                  style={{
-                    animationDelay: `${leg.delayMs}ms`,
-                    animationDuration: `${leg.durationMs}ms`,
-                  }}
-                />
+          {/* Layer 0.5: Bus terminal icons only (landmarks moved to double-tap station card) */}
+          {busIcon && (
+            <svg className="vmap-decor-layer" viewBox="96 552 648 884" aria-hidden="true">
+              {BUS_TERMINAL_MARKS.map((mark) => (
+                <svg
+                  key={mark.key}
+                  x={mark.x}
+                  y={mark.y}
+                  width={mark.w}
+                  height={mark.h}
+                  viewBox={busIcon.viewBox}
+                  className="vmap-decor-terminal"
+                >
+                  {busIcon.paths.map((d, i) => (
+                    <path key={i} d={d} />
+                  ))}
+                </svg>
               ))}
+            </svg>
+          )}
 
-              {routeVisual.activeTicks.map(({ id, geom, revealMs }) => (
-                <rect
-                  key={`tick-${id}`}
-                  x={geom.x}
-                  y={geom.y}
-                  width={geom.width}
-                  height={geom.height}
-                  fill={geom.color}
-                  transform={geom.transform}
-                  className="vmap-sync-reveal"
-                  style={{ animationDelay: `${revealMs}ms` }}
-                />
-              ))}
+          {/* Layer 1: Base vertical vector map */}
+          <div
+            className="vmap-layer"
+            dangerouslySetInnerHTML={{ __html: verticalSvgRaw }}
+            aria-hidden="true"
+          />
 
-              {routeVisual.activeHubs.map(({ node: hub, revealMs }) => {
-                const gradMap: Record<string, string> = {
-                  'vmap-hub-red-blue': 'ov-hub-red-blue',
-                  'vmap-hub-red-green': 'ov-hub-red-green',
-                  'vmap-hub-green-blue': 'ov-hub-green-blue',
-                };
-                const grad = gradMap[hub.hubGradId ?? ''] ?? 'ov-hub-red-blue';
-                return (
-                  <g
-                    key={`active-hub-${hub.id}`}
+          {/* Layer 2: Synchronized animated route strokes, ticks, transfer hubs + hit targets */}
+          <svg
+            className="vmap-overlay"
+            viewBox="96 552 648 884"
+            role="img"
+            aria-label="Інтерактивна схема харківського метрополітену"
+          >
+            <defs>
+              <linearGradient id="ov-hub-red-blue" x1="0%" y1="75%" x2="100%" y2="25%">
+                <stop offset="18%" stopColor="#d32c33" />
+                <stop offset="82%" stopColor="#0d79af" />
+              </linearGradient>
+              <linearGradient id="ov-hub-red-green" x1="0%" y1="25%" x2="100%" y2="75%">
+                <stop offset="18%" stopColor="#d32c33" />
+                <stop offset="82%" stopColor="#00914d" />
+              </linearGradient>
+              <linearGradient id="ov-hub-green-blue" x1="50%" y1="0%" x2="50%" y2="100%">
+                <stop offset="18%" stopColor="#00914d" />
+                <stop offset="82%" stopColor="#0d79af" />
+              </linearGradient>
+            </defs>
+
+            {routeVisual && (
+              <g key={routeAnimKey}>
+                {routeVisual.legs.map((leg, idx) => (
+                  <path
+                    key={`leg-${idx}`}
+                    d={leg.d}
+                    fill="none"
+                    stroke={leg.color}
+                    strokeWidth={8.4}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    pathLength={100}
+                    className="vmap-route-stroke"
+                    style={{
+                      animationDelay: `${leg.delayMs}ms`,
+                      animationDuration: `${leg.durationMs}ms`,
+                    }}
+                  />
+                ))}
+
+                {routeVisual.activeTicks.map(({ id, geom, revealMs }) => (
+                  <rect
+                    key={`tick-${id}`}
+                    x={geom.x}
+                    y={geom.y}
+                    width={geom.width}
+                    height={geom.height}
+                    fill={geom.color}
+                    transform={geom.transform}
                     className="vmap-sync-reveal"
                     style={{ animationDelay: `${revealMs}ms` }}
-                  >
-                    <circle className="vmap-hub-outer" cx={hub.x} cy={hub.y} r="13.2" />
-                    <circle className="vmap-hub-gap" cx={hub.x} cy={hub.y} r="9.6" />
-                    <circle cx={hub.x} cy={hub.y} r="6.7" fill={`url(#${grad})`} />
-                  </g>
-                );
-              })}
-            </g>
-          )}
+                  />
+                ))}
 
-          {MAP_NODES.map((node) => (
-            <rect
-              key={`hit-${node.id}`}
-              x={node.plaque.x - 4}
-              y={node.plaque.y - 4}
-              width={node.plaque.w + 8}
-              height={node.plaque.h + 8}
-              rx={12}
-              fill="transparent"
-              className="vmap-hotspot"
-              onClick={() => handleTapNode(node)}
-            />
-          ))}
-        </svg>
+                {routeVisual.activeHubs.map(({ node: hub, revealMs }) => {
+                  const gradMap: Record<string, string> = {
+                    'vmap-hub-red-blue': 'ov-hub-red-blue',
+                    'vmap-hub-red-green': 'ov-hub-red-green',
+                    'vmap-hub-green-blue': 'ov-hub-green-blue',
+                  };
+                  const grad = gradMap[hub.hubGradId ?? ''] ?? 'ov-hub-red-blue';
+                  return (
+                    <g
+                      key={`active-hub-${hub.id}`}
+                      className="vmap-sync-reveal"
+                      style={{ animationDelay: `${revealMs}ms` }}
+                    >
+                      <circle className="vmap-hub-outer" cx={hub.x} cy={hub.y} r="13.2" />
+                      <circle className="vmap-hub-gap" cx={hub.x} cy={hub.y} r="9.6" />
+                      <circle cx={hub.x} cy={hub.y} r="6.7" fill={`url(#${grad})`} />
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+
+            {MAP_NODES.map((node) => (
+              <rect
+                key={`hit-${node.id}`}
+                x={node.plaque.x - 4}
+                y={node.plaque.y - 4}
+                width={node.plaque.w + 8}
+                height={node.plaque.h + 8}
+                rx={12}
+                fill="transparent"
+                className="vmap-hotspot"
+                onClick={() => handleTapNode(node)}
+              />
+            ))}
+          </svg>
         </div>
       </div>
 
-      {/* Fixed-height bottom slot so selecting stations NEVER shifts layout or adds vertical scroll */}
+      {/* Fixed-height bottom slot lowered cleanly near the bottom nav dock, unclipped shadows */}
       <div className="vmap-bar-slot">
         {startNode ? (
           <div className="vmap-route-bar glass-card">
@@ -464,9 +515,19 @@ export function MapTab({ data, dayType }: MapTabProps) {
             </div>
           </div>
         ) : (
-          <div className="vmap-idle-hint">Торкніться двох станцій, щоб побудувати маршрут</div>
+          <div className="vmap-idle-hint">
+            Торкніться 2 станцій для маршруту · подвійний тап — про станцію
+          </div>
         )}
       </div>
+
+      {/* Double-tap Station Info Sheet */}
+      <StationInfoModal
+        node={inspectedNode}
+        data={data}
+        defaultDayType={dayType}
+        onClose={() => setInspectedNode(null)}
+      />
     </div>
   );
 }
