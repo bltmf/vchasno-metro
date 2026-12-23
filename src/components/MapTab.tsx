@@ -11,12 +11,45 @@ import {
   type MapNode,
 } from '../lib/mapGeometry';
 import { STATION_TICKS } from '../lib/stationTicks';
+import { MAP_DECOR_ICONS } from '../lib/mapDecorations';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
 
 interface MapTabProps {
   data: ScheduleData | null;
   dayType: DayType;
 }
+
+interface PlacedDecor {
+  key: string;
+  icon: keyof typeof MAP_DECOR_ICONS;
+  kind: 'landmark' | 'terminal';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+// Carefully placed in clean whitespace opposite each station's text label (zero overlap)
+const MAP_DECORATIONS: PlacedDecor[] = [
+  // Bus terminals / stations (no text, exact icon from Вестибюль.svg)
+  { key: 'bus-kholodna', icon: 'busTerminal', kind: 'terminal', x: 322, y: 631, w: 17, h: 17 },
+  { key: 'bus-tsentr', icon: 'busTerminal', kind: 'terminal', x: 320, y: 759, w: 17, h: 17 },
+  { key: 'bus-levada', icon: 'busTerminal', kind: 'terminal', x: 320, y: 887, w: 17, h: 17 },
+  { key: 'bus-traktor', icon: 'busTerminal', kind: 'terminal', x: 320, y: 1336, w: 17, h: 17 },
+  { key: 'bus-industr', icon: 'busTerminal', kind: 'terminal', x: 322, y: 1400, w: 17, h: 17 },
+  { key: 'bus-saltivska', icon: 'busTerminal', kind: 'terminal', x: 488, y: 1336, w: 17, h: 17 },
+
+  // Authentic landmark silhouettes from Вестибюль.svg
+  { key: 'lm-vokzal', icon: 'railwayStation', kind: 'landmark', x: 320, y: 692, w: 54, h: 22 },
+  { key: 'lm-cathedral', icon: 'cathedral', kind: 'landmark', x: 344, y: 750, w: 20, h: 32 },
+  { key: 'lm-spire', icon: 'spireHouse', kind: 'landmark', x: 325, y: 842, w: 36, h: 25 },
+  { key: 'lm-metalist', icon: 'metalistStadium', kind: 'landmark', x: 326, y: 996, w: 52, h: 15 },
+  { key: 'lm-palats', icon: 'palatsSportu', kind: 'landmark', x: 320, y: 1144, w: 58, h: 15 },
+  { key: 'lm-mirror', icon: 'mirrorStream', kind: 'landmark', x: 492, y: 828, w: 15, h: 38 },
+  { key: 'lm-lovers', icon: 'loversArch', kind: 'landmark', x: 432, y: 896, w: 34, h: 19 },
+  { key: 'lm-khemz', icon: 'khemzPalace', kind: 'landmark', x: 376, y: 930, w: 34, h: 17 },
+  { key: 'lm-students', icon: 'studentsPalace', kind: 'landmark', x: 472, y: 1009, w: 36, h: 29 },
+];
 
 function plaqueToPercentStyle(node: MapNode): React.CSSProperties {
   const { x, y, w, h } = node.plaque;
@@ -53,7 +86,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
     return findBestMapRoute(data, dayType, startNode, endNode);
   }, [data, dayType, startNode, endNode]);
 
-  // Compute directed leg paths AND exact per-station reveal timestamp synced to the moving line tip!
   const routeVisual = useMemo(() => {
     if (!trip) return null;
 
@@ -64,7 +96,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
       durationMs: number;
     }> = [];
 
-    // Map stationId -> earliest reveal timestamp in ms
     const stationRevealMs = new Map<string, number>();
     const hubRevealMs = new Map<string, number>();
 
@@ -72,7 +103,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
     for (const leg of trip.legs) {
       const { d, visitedStationIds } = buildLegGeometry(leg);
       const stops = Math.max(1, visitedStationIds.length - 1);
-      // Constant visual travel pace: ~115ms per stop, min 280ms
       const durationMs = Math.max(280, stops * 115);
 
       legs.push({
@@ -100,7 +130,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
       cursorMs += durationMs + 45;
     }
 
-    // Ensure both sides of any visited transfer hub reveal together when the line hits the hub
     for (const [hubId, tMs] of hubRevealMs.entries()) {
       const hubNode = MAP_NODES.find((n) => n.id === hubId);
       if (hubNode) {
@@ -135,11 +164,9 @@ export function MapTab({ data, dayType }: MapTabProps) {
     };
   }, [trip]);
 
-  // Synchronized CSS keyframes: keep each on-route label gray until its exact revealMs, then wake smoothly to vivid color!
   const routeRevealCss = useMemo(() => {
     if (!routeVisual) return '';
     const rules: string[] = [];
-    // Unique animation name suffix per routeAnimKey guarantees CSS restarts cleanly from gray on every new route
     const k = routeAnimKey;
 
     rules.push(`
@@ -237,8 +264,9 @@ export function MapTab({ data, dayType }: MapTabProps) {
     <div className="vmap-standalone">
       {routeRevealCss && <style>{routeRevealCss}</style>}
 
-      {/* Full-size borderless vertical SVG directly on the canvas */}
-      <div className={`vmap-stage ${routeVisual ? 'has-route' : ''}`}>
+      {/* Viewport-fitted vertical map — never causes overflow/scroll */}
+      <div className="vmap-stage-wrap">
+        <div className={`vmap-stage ${routeVisual ? 'has-route' : ''}`}>
         {/* Layer 0: Liquid Glass plaques BEHIND selected start & end stations + labels */}
         <div className="vmap-plaque-layer" aria-hidden="true">
           {startNode && (
@@ -254,11 +282,36 @@ export function MapTab({ data, dayType }: MapTabProps) {
               className="vmap-glass-plaque"
               style={{
                 ...plaqueToPercentStyle(endNode),
-                animationDelay: routeVisual ? `${Math.max(0, routeVisual.endRevealMs - 80)}ms` : '0ms',
+                animationDelay: routeVisual
+                  ? `${Math.max(0, routeVisual.endRevealMs - 80)}ms`
+                  : '0ms',
               }}
             />
           )}
         </div>
+
+        {/* Layer 0.5: Authentic decorative landmarks & bus terminal icons from Вестибюль.svg */}
+        <svg className="vmap-decor-layer" viewBox="96 552 648 884" aria-hidden="true">
+          {MAP_DECORATIONS.map((dec) => {
+            const g = MAP_DECOR_ICONS[dec.icon];
+            if (!g) return null;
+            return (
+              <svg
+                key={dec.key}
+                x={dec.x}
+                y={dec.y}
+                width={dec.w}
+                height={dec.h}
+                viewBox={g.viewBox}
+                className={dec.kind === 'terminal' ? 'vmap-decor-terminal' : 'vmap-decor-landmark'}
+              >
+                {g.paths.map((d, i) => (
+                  <path key={i} d={d} />
+                ))}
+              </svg>
+            );
+          })}
+        </svg>
 
         {/* Layer 1: Base vertical vector map */}
         <div
@@ -291,7 +344,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
 
           {routeVisual && (
             <g key={routeAnimKey}>
-              {/* 1. Animated vivid route line segments drawn at constant speed */}
               {routeVisual.legs.map((leg, idx) => (
                 <path
                   key={`leg-${idx}`}
@@ -310,7 +362,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
                 />
               ))}
 
-              {/* 2. Synchronized vivid station ticks lighting up right as the colored line arrives */}
               {routeVisual.activeTicks.map(({ id, geom, revealMs }) => (
                 <rect
                   key={`tick-${id}`}
@@ -325,7 +376,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
                 />
               ))}
 
-              {/* 3. Synchronized vivid 3-ring transfer hubs lighting up right as the colored line arrives */}
               {routeVisual.activeHubs.map(({ node: hub, revealMs }) => {
                 const gradMap: Record<string, string> = {
                   'vmap-hub-red-blue': 'ov-hub-red-blue',
@@ -348,7 +398,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
             </g>
           )}
 
-          {/* Generous invisible touch targets over all 27 nodes & labels */}
           {MAP_NODES.map((node) => (
             <rect
               key={`hit-${node.id}`}
@@ -363,58 +412,61 @@ export function MapTab({ data, dayType }: MapTabProps) {
             />
           ))}
         </svg>
+        </div>
       </div>
 
-      {/* Compact Liquid Glass route bar */}
-      {startNode ? (
-        <div className="vmap-route-bar glass-card">
-          <div className="vmap-route-bar-info">
-            {trip ? (
-              <>
-                <div className="vmap-route-bar-title">
-                  {startStationLabel} → {endStationLabel}
-                </div>
-                <div className="vmap-route-bar-sub">
-                  ~{trip.totalMinutes} хв ·{' '}
-                  {trip.transfersCount === 0
-                    ? 'без пересадок'
-                    : trip.transfersCount === 1
-                      ? '1 пересадка'
-                      : '2 пересадки'}
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="vmap-route-bar-title">{startStationLabel} → …</div>
-                <div className="vmap-route-bar-sub">Оберіть кінцеву станцію на схемі</div>
-              </>
-            )}
-          </div>
+      {/* Fixed-height bottom slot so selecting stations NEVER shifts layout or adds vertical scroll */}
+      <div className="vmap-bar-slot">
+        {startNode ? (
+          <div className="vmap-route-bar glass-card">
+            <div className="vmap-route-bar-info">
+              {trip ? (
+                <>
+                  <div className="vmap-route-bar-title">
+                    {startStationLabel} → {endStationLabel}
+                  </div>
+                  <div className="vmap-route-bar-sub">
+                    ~{trip.totalMinutes} хв ·{' '}
+                    {trip.transfersCount === 0
+                      ? 'без пересадок'
+                      : trip.transfersCount === 1
+                        ? '1 пересадка'
+                        : '2 пересадки'}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="vmap-route-bar-title">{startStationLabel} → …</div>
+                  <div className="vmap-route-bar-sub">Оберіть кінцеву станцію на схемі</div>
+                </>
+              )}
+            </div>
 
-          <div className="vmap-route-bar-actions">
-            {trip && (
+            <div className="vmap-route-bar-actions">
+              {trip && (
+                <button
+                  type="button"
+                  className="vmap-mini-btn"
+                  onClick={handleSwap}
+                  aria-label="Поміняти місцями"
+                >
+                  <ArrowUpDown size={15} />
+                </button>
+              )}
               <button
                 type="button"
                 className="vmap-mini-btn"
-                onClick={handleSwap}
-                aria-label="Поміняти місцями"
+                onClick={handleReset}
+                aria-label="Скинути маршрут"
               >
-                <ArrowUpDown size={15} />
+                {trip ? <RotateCcw size={15} /> : <X size={15} />}
               </button>
-            )}
-            <button
-              type="button"
-              className="vmap-mini-btn"
-              onClick={handleReset}
-              aria-label="Скинути маршрут"
-            >
-              {trip ? <RotateCcw size={15} /> : <X size={15} />}
-            </button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="vmap-idle-hint">Торкніться двох станцій, щоб побудувати маршрут</div>
-      )}
+        ) : (
+          <div className="vmap-idle-hint">Торкніться двох станцій, щоб побудувати маршрут</div>
+        )}
+      </div>
     </div>
   );
 }

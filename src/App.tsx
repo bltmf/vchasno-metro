@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { CalendarClock, Info, Map as MapIcon, Monitor, Moon, Sun } from 'lucide-react';
 import type { DayType, ScheduleData, TabId, ThemeMode, TimeMode } from './types';
 import { formatMin } from './lib/router';
@@ -99,10 +99,26 @@ const NAV_ITEMS: Array<{ id: TabId; label: string; Icon: typeof CalendarClock }>
   { id: 'about', label: 'Про проєкт', Icon: Info },
 ];
 
+const TAB_SLIDE_VARIANTS = {
+  enter: (dir: number) => ({
+    x: dir === 0 ? 0 : dir > 0 ? 40 : -40,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (dir: number) => ({
+    x: dir === 0 ? 0 : dir > 0 ? -40 : 40,
+    opacity: 0,
+  }),
+};
+
 export function App() {
   const initialPlan = useState(readInitialPlanSync)[0];
 
   const [activeTab, setActiveTab] = useState<TabId>('route');
+  const [tabDir, setTabDir] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<Date>(initialPlan.selectedDate);
   const [fromId, setFromId] = useState<string | null>(initialPlan.fromId);
   const [toId, setToId] = useState<string | null>(initialPlan.toId);
@@ -247,47 +263,57 @@ export function App() {
           </button>
         </header>
 
-        <main className="app-content">
-          <div key={activeTab} className="tab-pane">
-            {activeTab === 'route' &&
-              (scheduleData ? (
-                <PlanTab
-                  data={scheduleData}
-                  selectedDate={selectedDate}
-                  onChangeDate={setSelectedDate}
-                  dayType={dayType}
-                  fromId={fromId}
-                  toId={toId}
-                  onChangeFrom={setFromId}
-                  onChangeTo={setToId}
-                  timeMode={timeMode}
-                  targetTime={targetTime}
-                  onChangeTimeModeAndValue={handleChangeTimeModeAndValue}
+        <main className="app-content" style={{ overflowX: 'hidden' }}>
+          <AnimatePresence mode="wait" custom={tabDir} initial={false}>
+            <motion.div
+              key={activeTab}
+              custom={tabDir}
+              variants={TAB_SLIDE_VARIANTS}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {activeTab === 'route' &&
+                (scheduleData ? (
+                  <PlanTab
+                    data={scheduleData}
+                    selectedDate={selectedDate}
+                    onChangeDate={setSelectedDate}
+                    dayType={dayType}
+                    fromId={fromId}
+                    toId={toId}
+                    onChangeFrom={setFromId}
+                    onChangeTo={setToId}
+                    timeMode={timeMode}
+                    targetTime={targetTime}
+                    onChangeTimeModeAndValue={handleChangeTimeModeAndValue}
+                    bufferMin={bufferMin}
+                    onCycleBuffer={handleCycleBuffer}
+                    onKeyboardOpenChange={setKeyboardOpen}
+                  />
+                ) : (
+                  <div
+                    className="glass-card"
+                    style={{ textAlign: 'center', color: 'var(--text-secondary)' }}
+                  >
+                    Завантаження розкладу...
+                  </div>
+                ))}
+
+              {activeTab === 'map' && <MapTab data={scheduleData} dayType={dayType} />}
+
+              {activeTab === 'about' && (
+                <AboutTab
+                  themeMode={themeMode}
+                  onChangeTheme={handleChangeTheme}
                   bufferMin={bufferMin}
-                  onCycleBuffer={handleCycleBuffer}
-                  onKeyboardOpenChange={setKeyboardOpen}
+                  onChangeBuffer={handleChangeBuffer}
+                  updatedAt={scheduleData?.updatedAt}
                 />
-              ) : (
-                <div
-                  className="glass-card"
-                  style={{ textAlign: 'center', color: 'var(--text-secondary)' }}
-                >
-                  Завантаження розкладу...
-                </div>
-              ))}
-
-            {activeTab === 'map' && <MapTab data={scheduleData} dayType={dayType} />}
-
-            {activeTab === 'about' && (
-              <AboutTab
-                themeMode={themeMode}
-                onChangeTheme={handleChangeTheme}
-                bufferMin={bufferMin}
-                onChangeBuffer={handleChangeBuffer}
-                updatedAt={scheduleData?.updatedAt}
-              />
-            )}
-          </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         <nav
@@ -302,7 +328,7 @@ export function App() {
                 transform: `translate3d(${activeTabIdx * 100}%, 0, 0)`,
               }}
             />
-            {NAV_ITEMS.map(({ id, label, Icon }) => {
+            {NAV_ITEMS.map(({ id, label, Icon }, idx) => {
               const isActive = activeTab === id;
               return (
                 <button
@@ -310,9 +336,12 @@ export function App() {
                   type="button"
                   className={`nav-tab ${isActive ? 'active' : ''}`}
                   onClick={() => {
-                    if (activeTab !== id) hapticSelect();
+                    if (activeTab === id) return;
+                    hapticSelect();
+                    setTabDir(idx > activeTabIdx ? 1 : -1);
                     setKeyboardOpen(false);
                     setActiveTab(id);
+                    window.scrollTo({ top: 0 });
                   }}
                 >
                   <Icon size={19} />

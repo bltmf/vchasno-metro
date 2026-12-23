@@ -1103,6 +1103,8 @@ input {
   --vmap-gray-line: #cdcdc3;
   --vmap-gray-text: #a5a59b;
   --vmap-gray-hub-outer: #adada3;
+  --vmap-decor-landmark: #cfcbb8;
+  --vmap-decor-terminal: #9f9484;
 }
 
 [data-theme='dark'] {
@@ -1113,21 +1115,37 @@ input {
   --vmap-gray-line: #43454b;
   --vmap-gray-text: #656870;
   --vmap-gray-hub-outer: #595c64;
+  --vmap-decor-landmark: #40424a;
+  --vmap-decor-terminal: #82867e;
 }
 
 .vmap-standalone {
-  margin: -4px -8px 0;
+  margin: -6px -10px -16px;
+  height: calc(100dvh - 164px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  min-height: 400px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.vmap-stage-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .vmap-stage {
   position: relative;
-  width: 100%;
-  max-width: 496px;
-  aspect-ratio: 648 / 884;
+  width: min(100cqw, calc(100cqh * 648 / 884));
+  height: min(100cqh, calc(100cqw * 884 / 648));
 }
 
 .vmap-plaque-layer {
@@ -1135,6 +1153,29 @@ input {
   inset: 0;
   z-index: 0;
   pointer-events: none;
+}
+
+.vmap-decor-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+.vmap-decor-landmark path {
+  fill: var(--vmap-decor-landmark);
+}
+
+.vmap-decor-terminal path {
+  fill: var(--vmap-decor-terminal);
+}
+
+.vmap-stage.has-route .vmap-decor-layer {
+  opacity: 0.45;
 }
 
 .vmap-glass-plaque {
@@ -1161,7 +1202,7 @@ input {
 .vmap-layer {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   width: 100%;
   height: 100%;
   display: block;
@@ -1170,7 +1211,7 @@ input {
 .vmap-overlay {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   width: 100%;
   height: 100%;
   display: block;
@@ -1281,10 +1322,21 @@ input {
   cursor: pointer;
 }
 
+/* Fixed-height bottom bar slot so route selection never expands height or triggers page scroll */
+.vmap-bar-slot {
+  width: 100%;
+  height: 58px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* Compact floating Liquid Glass route summary bar */
 .vmap-route-bar {
-  width: calc(100% - 16px);
-  padding: 11px 14px;
+  width: 100%;
+  padding: 9px 12px;
   border-radius: 18px;
   display: flex;
   align-items: center;
