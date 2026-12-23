@@ -779,7 +779,6 @@
   <line class="cls-64 vmap-base-line" x1="303" y1="639.66" x2="303" y2="1408.69"/>
   <path class="cls-60 vmap-base-line" d="M525,1344.6v-416.56c0-19.83-10.58-38.15-27.75-48.06l-111-64.09c-17.17-9.91-38.33-9.91-55.5,0l-27.75,16.02"/>
   <g class="vmap-tick" data-st="levada">
-    <rect class="cls-17" x="299" y="884" width="8" height="24"/>
     <rect class="cls-37" x="291" y="892" width="16" height="8"/>
   </g>
   
@@ -801,15 +800,12 @@
     <circle class="vmap-hub-core" cx="514.81" cy="896" r="6.7" fill="url(#vmap-hub-green-blue)"/>
   </g>
   <g class="vmap-tick" data-st="zavodska">
-    <rect class="cls-119" x="299" y="1012.17" width="8" height="24"/>
     <rect class="cls-37" x="291" y="1020.17" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="arkhitektora-beketova">
-    <rect class="cls-110" x="443.63" y="932.05" width="24" height="8" transform="translate(-406.98 353.22) rotate(-30)"/>
     <rect class="cls-164" x="453.63" y="931.52" width="8" height="16" transform="translate(-408.45 354.68) rotate(-30)"/>
   </g>
   <g class="vmap-tick" data-st="zakhysnykiv-ukrainy">
-    <rect class="cls-6" x="388.13" y="964.1" width="24" height="8" transform="translate(-430.44 329.76) rotate(-30)"/>
     <rect class="cls-164" x="398.13" y="963.56" width="8" height="16" transform="translate(-431.91 331.23) rotate(-30)"/>
   </g>
   <text class="cls-102 vmap-label" transform="translate(114.95 831.91)" data-st="maidan-konstytutsii istorychnyi-muzei"><tspan class="cls-37"><tspan class="cls-140" x="0" y="0">М</tspan><tspan class="cls-108" x="15.13" y="0">а</tspan><tspan class="cls-13" x="24.5" y="0">й</tspan><tspan class="cls-8" x="35.62" y="0">д</tspan><tspan class="cls-108" x="46.51" y="0">а</tspan><tspan class="cls-118" x="55.88" y="0">н </tspan><tspan class="cls-3" x="71.03" y="0">К</tspan><tspan class="cls-15" x="81.85" y="0">о</tspan><tspan class="cls-95" x="92.04" y="0">н</tspan><tspan class="cls-100" x="102.89" y="0">с</tspan><tspan class="cls-87" x="112.48" y="0">т</tspan><tspan class="cls-71" x="120.53" y="0">и</tspan><tspan class="cls-14" x="131.58" y="0">т</tspan><tspan class="cls-39" x="140.3" y="0">у</tspan><tspan class="cls-137" x="149.73" y="0">ц</tspan><tspan class="cls-11" x="160.8" y="0">і</tspan><tspan class="cls-82" x="165.43" y="0">ї</tspan></tspan><tspan class="cls-52"><tspan class="cls-80" x="16.21" y="18">I</tspan><tspan class="cls-33" x="21.24" y="18">с</tspan><tspan class="cls-30" x="30.82" y="18">т</tspan><tspan class="cls-57" x="38.94" y="18">о</tspan><tspan class="cls-121" x="49.1" y="18">р</tspan><tspan class="cls-15" x="60.02" y="18">и</tspan><tspan class="cls-77" x="71.11" y="18">ч</tspan><tspan class="cls-26" x="80.79" y="18">н</tspan><tspan class="cls-109" x="91.53" y="18">и</tspan><tspan class="cls-118" x="102.51" y="18">й м</tspan><tspan class="cls-151" x="130.67" y="18">у</tspan><tspan class="cls-113" x="140.22" y="18">з</tspan><tspan class="cls-88" x="148.92" y="18">е</tspan><tspan class="cls-118" x="158.82" y="18">й</tspan></tspan></text>
@@ -818,23 +814,18 @@
   <text class="cls-102 vmap-label" transform="translate(170.12 643.66)" data-st="kholodna-hora"><tspan class="cls-131" x="0" y="0">Х</tspan><tspan class="cls-9" x="10.34" y="0">о</tspan><tspan class="cls-15" x="20.51" y="0">л</tspan><tspan class="cls-27" x="30.79" y="0">о</tspan><tspan class="cls-35" x="40.97" y="0">д</tspan><tspan class="cls-141" x="51.77" y="0">н</tspan><tspan class="cls-82" x="62.62" y="0">а </tspan><tspan class="cls-30" x="76.33" y="0">г</tspan><tspan class="cls-57" x="84.25" y="0">о</tspan><tspan class="cls-65" x="94.41" y="0">р</tspan><tspan class="cls-82" x="105.33" y="0">а</tspan></text>
   <text class="cls-102 vmap-label" transform="translate(192.75 955.13)" data-st="sportyvna metrobudivnykiv"><tspan class="cls-37"><tspan class="cls-94" x="0" y="0">С</tspan><tspan class="cls-27" x="11.23" y="0">п</tspan><tspan class="cls-145" x="21.97" y="0">о</tspan><tspan class="cls-30" x="32.13" y="0">р</tspan><tspan class="cls-106" x="43.08" y="0">т</tspan><tspan class="cls-77" x="51.14" y="0">и</tspan><tspan class="cls-153" x="62.11" y="0">в</tspan><tspan class="cls-121" x="71.84" y="0">на</tspan></tspan><tspan class="cls-164"><tspan class="cls-159" x="-51.91" y="18">М</tspan><tspan class="cls-22" x="-36.78" y="18">е</tspan><tspan class="cls-87" x="-26.79" y="18">т</tspan><tspan class="cls-36" x="-18.74" y="18">р</tspan><tspan class="cls-129" x="-7.76" y="18">о</tspan><tspan class="cls-93" x="2.47" y="18">б</tspan><tspan class="cls-38" x="12.64" y="18">у</tspan><tspan class="cls-101" x="21.55" y="18">д</tspan><tspan class="cls-67" x="32.25" y="18">і</tspan><tspan class="cls-9" x="36.71" y="18">в</tspan><tspan class="cls-26" x="46.44" y="18">н</tspan><tspan class="cls-109" x="57.19" y="18">и</tspan><tspan class="cls-53" x="68.16" y="18">к</tspan><tspan class="cls-67" x="77.89" y="18">і</tspan><tspan class="cls-82" x="82.35" y="18">в</tspan></tspan></text>
   <g class="vmap-tick" data-st="turboatom">
-    <rect class="cls-173" x="299" y="1076.26" width="8" height="24"/>
     <rect class="cls-37" x="291" y="1084.26" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="palats-sportu">
-    <rect class="cls-23" x="299" y="1140.34" width="8" height="24"/>
     <rect class="cls-37" x="291" y="1148.34" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="armiiska">
-    <rect class="cls-98" x="299" y="1204.43" width="8" height="24"/>
     <rect class="cls-37" x="291" y="1212.43" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="maselskoho">
-    <rect class="cls-73" x="299" y="1268.52" width="8" height="24"/>
     <rect class="cls-37" x="291" y="1276.52" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="traktornyi-zavod">
-    <rect class="cls-89" x="299" y="1332.6" width="8" height="24"/>
     <rect class="cls-37" x="291" y="1340.6" width="16" height="8"/>
   </g>
   <text class="cls-102 vmap-label" transform="translate(197.36 1028.17)" data-st="zavodska"><tspan class="cls-106" x="0" y="0">З</tspan><tspan class="cls-108" x="10.12" y="0">а</tspan><tspan class="cls-95" x="19.49" y="0">в</tspan><tspan class="cls-27" x="29.25" y="0">о</tspan><tspan class="cls-128" x="39.43" y="0">д</tspan><tspan class="cls-29" x="50.14" y="0">с</tspan><tspan class="cls-28" x="59.29" y="0">ь</tspan><tspan class="cls-49" x="68.5" y="0">к</tspan><tspan class="cls-82" x="78.09" y="0">а</tspan></text>
@@ -845,20 +836,16 @@
   <text class="cls-102 vmap-label" transform="translate(183.65 1340.6)" data-st="traktornyi-zavod"><tspan class="cls-161" x="0" y="0">Т</tspan><tspan class="cls-124" x="8.66" y="0">р</tspan><tspan class="cls-108" x="19.57" y="0">а</tspan><tspan class="cls-84" x="28.95" y="0">к</tspan><tspan class="cls-127" x="39.19" y="0">т</tspan><tspan class="cls-145" x="47.32" y="0">о</tspan><tspan class="cls-121" x="57.48" y="0">р</tspan><tspan class="cls-26" x="68.4" y="0">н</tspan><tspan class="cls-109" x="79.14" y="0">и</tspan><tspan class="cls-118" x="90.12" y="0">й</tspan><tspan class="cls-55" x="52.36" y="16">з</tspan><tspan class="cls-108" x="61.12" y="16">а</tspan><tspan class="cls-95" x="70.49" y="16">в</tspan><tspan class="cls-27" x="80.26" y="16">о</tspan><tspan class="cls-82" x="90.44" y="16">д</tspan></text>
   <text class="cls-102 vmap-label" transform="translate(166.74 1412.69)" data-st="industrialna"><tspan class="cls-56" x="0" y="0">І</tspan><tspan class="cls-129" x="4.84" y="0">н</tspan><tspan class="cls-33" x="15.72" y="0">д</tspan><tspan class="cls-19" x="26.92" y="0">у</tspan><tspan class="cls-100" x="35.96" y="0">с</tspan><tspan class="cls-87" x="45.55" y="0">т</tspan><tspan class="cls-152" x="53.6" y="0">рі</tspan><tspan class="cls-156" x="68.98" y="0">а</tspan><tspan class="cls-77" x="78.46" y="0">л</tspan><tspan class="cls-149" x="88.64" y="0">ь</tspan><tspan class="cls-121" x="97.85" y="0">на</tspan></text>
   <g class="vmap-tick" data-st="industrialna">
-    <rect class="cls-85" x="299" y="1396.69" width="8" height="12"/>
     <rect class="cls-37" x="291" y="1404.69" width="24" height="8"/>
   </g>
   <g class="vmap-tick" data-st="tsentralnyi-rynok">
-    <rect class="cls-20" x="299" y="755.83" width="8" height="24"/>
     <rect class="cls-37" x="291" y="763.83" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="vokzalna">
-    <rect class="cls-81" x="299" y="691.74" width="8" height="24"/>
     <rect class="cls-37" x="291" y="699.74" width="16" height="8"/>
   </g>
   <text class="cls-102 vmap-label" transform="translate(170.34 763.83)" data-st="tsentralnyi-rynok"><tspan class="cls-146" x="0" y="0">Ц</tspan><tspan class="cls-88" x="13.15" y="0">е</tspan><tspan class="cls-106" x="23.05" y="0">нт</tspan><tspan class="cls-65" x="41.93" y="0">р</tspan><tspan class="cls-156" x="52.84" y="0">а</tspan><tspan class="cls-77" x="62.32" y="0">л</tspan><tspan class="cls-28" x="72.5" y="0">ь</tspan><tspan class="cls-138" x="81.71" y="0">н</tspan><tspan class="cls-166" x="92.45" y="0">и</tspan><tspan class="cls-118" x="103.43" y="0">й</tspan><tspan class="cls-121" x="61.83" y="16">р</tspan><tspan class="cls-77" x="72.75" y="16">и</tspan><tspan class="cls-74" x="83.73" y="16">н</tspan><tspan class="cls-24" x="94.58" y="16">о</tspan><tspan class="cls-82" x="104.77" y="16">к</tspan></text>
   <g class="vmap-tick" data-st="kholodna-hora">
-    <rect class="cls-90" x="299" y="639.66" width="8" height="12"/>
     <rect class="cls-37" x="291" y="635.66" width="24" height="8"/>
   </g>
   <text class="cls-102 vmap-label" transform="translate(410.09 992.13)" data-st="zakhysnykiv-ukrainy"><tspan class="cls-106" x="0" y="0">З</tspan><tspan class="cls-155" x="10.12" y="0">а</tspan><tspan class="cls-69" x="19.61" y="0">х</tspan><tspan class="cls-24" x="28.47" y="0">ис</tspan><tspan class="cls-26" x="48.7" y="0">н</tspan><tspan class="cls-77" x="59.45" y="0">и</tspan><tspan class="cls-53" x="70.42" y="0">к</tspan><tspan class="cls-66" x="80.15" y="0">і</tspan><tspan class="cls-118" x="84.61" y="0">в</tspan><tspan class="cls-157" x="0" y="16">У</tspan><tspan class="cls-27" x="10.42" y="16">к</tspan><tspan class="cls-65" x="20.16" y="16">р</tspan><tspan class="cls-34" x="31.07" y="16">а</tspan><tspan class="cls-101" x="40.38" y="16">ї</tspan><tspan class="cls-26" x="44.8" y="16">н</tspan><tspan class="cls-96" x="55.54" y="16">и</tspan></text>
@@ -869,43 +856,33 @@
   </g>
   <text class="cls-102 vmap-label" transform="translate(535.02 892.84)" data-st="derzhprom universytet"><tspan class="cls-164"><tspan class="cls-105" x="0" y="0">Д</tspan><tspan class="cls-88" x="12.84" y="0">ер</tspan><tspan class="cls-1" x="33.52" y="0">ж</tspan><tspan class="cls-126" x="47.39" y="0">п</tspan><tspan class="cls-11" x="58.02" y="0">р</tspan><tspan class="cls-15" x="69" y="0">о</tspan><tspan class="cls-82" x="79.19" y="0">м</tspan></tspan><tspan class="cls-52"><tspan class="cls-157" x="0" y="18">У</tspan><tspan class="cls-66" x="10.42" y="18">ні</tspan><tspan class="cls-21" x="25.63" y="18">в</tspan><tspan class="cls-88" x="35.43" y="18">е</tspan><tspan class="cls-11" x="45.34" y="18">р</tspan><tspan class="cls-115" x="56.32" y="18">с</tspan><tspan class="cls-71" x="65.47" y="18">и</tspan><tspan class="cls-51" x="76.52" y="18">т</tspan><tspan class="cls-160" x="84.66" y="18">е</tspan><tspan class="cls-82" x="94.64" y="18">т</tspan></tspan></text>
   <g class="vmap-tick" data-st="naukova">
-    <rect class="cls-147" x="521" y="819.91" width="8" height="24"/>
     <rect class="cls-164" x="521" y="827.91" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="yaroslava-mudroho">
-    <rect class="cls-70" x="521" y="1012.17" width="8" height="24"/>
     <rect class="cls-52" x="521" y="1020.17" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="kyivska">
-    <rect class="cls-165" x="521" y="1076.26" width="8" height="24"/>
     <rect class="cls-52" x="521" y="1084.26" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="akademika-barabashova">
-    <rect class="cls-47" x="521" y="1140.34" width="8" height="24"/>
     <rect class="cls-52" x="521" y="1148.34" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="akademika-pavlova">
-    <rect class="cls-83" x="521" y="1204.43" width="8" height="24"/>
     <rect class="cls-52" x="521" y="1212.43" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="studentska">
-    <rect class="cls-44" x="521" y="1268.52" width="8" height="24"/>
     <rect class="cls-52" x="521" y="1276.52" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="botanichnyi-sad">
-    <rect class="cls-16" x="521" y="755.83" width="8" height="24"/>
     <rect class="cls-164" x="521" y="763.83" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="23-serpnia">
-    <rect class="cls-12" x="521" y="691.74" width="8" height="24"/>
     <rect class="cls-164" x="521" y="699.74" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="oleksiivska">
-    <rect class="cls-167" x="521" y="627.66" width="8" height="24"/>
     <rect class="cls-164" x="521" y="635.66" width="16" height="8"/>
   </g>
   <g class="vmap-tick" data-st="peremoha">
-    <rect class="cls-148" x="521" y="575.57" width="8" height="12"/>
     <rect class="cls-164" x="513" y="571.57" width="24" height="8"/>
   </g>
   <text class="cls-102 vmap-label" transform="translate(543.5 835.91)" data-st="naukova"><tspan class="cls-166" x="0" y="0">Н</tspan><tspan class="cls-134" x="12.83" y="0">а</tspan><tspan class="cls-24" x="21.91" y="0">у</tspan><tspan class="cls-143" x="31.21" y="0">к</tspan><tspan class="cls-24" x="40.7" y="0">о</tspan><tspan class="cls-133" x="50.89" y="0">в</tspan><tspan class="cls-82" x="60.71" y="0">а</tspan></text>
@@ -920,7 +897,6 @@
   <text class="cls-102 vmap-label" transform="translate(543.5 643.66)" data-st="oleksiivska"><tspan class="cls-135" x="0" y="0">О</tspan><tspan class="cls-15" x="13.15" y="0">л</tspan><tspan class="cls-88" x="23.44" y="0">е</tspan><tspan class="cls-143" x="33.34" y="0">к</tspan><tspan class="cls-68" x="42.83" y="0">с</tspan><tspan class="cls-11" x="51.92" y="0">і</tspan><tspan class="cls-101" x="56.55" y="0">ї</tspan><tspan class="cls-32" x="60.97" y="0">вс</tspan><tspan class="cls-149" x="79.89" y="0">ь</tspan><tspan class="cls-49" x="89.1" y="0">к</tspan><tspan class="cls-82" x="98.69" y="0">а</tspan></text>
   <text class="cls-102 vmap-label" transform="translate(543.5 579.57)" data-st="peremoha"><tspan class="cls-40" x="0" y="0">П</tspan><tspan class="cls-171" x="12.81" y="0">е</tspan><tspan class="cls-11" x="22.72" y="0">р</tspan><tspan class="cls-88" x="33.7" y="0">е</tspan><tspan class="cls-95" x="43.6" y="0">м</tspan><tspan class="cls-24" x="56.36" y="0">о</tspan><tspan class="cls-111" x="66.55" y="0">г</tspan><tspan class="cls-82" x="74.61" y="0">а</tspan></text>
   <g class="vmap-tick" data-st="saltivska">
-    <rect class="cls-144" x="521" y="1332.6" width="8" height="12"/>
     <rect class="cls-52" x="513" y="1340.6" width="24" height="8"/>
   </g>
 </svg>

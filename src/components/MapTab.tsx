@@ -4,11 +4,13 @@ import verticalSvgRaw from '../assets/map-vertical.svg?raw';
 import type { DayType, ScheduleData } from '../types';
 import {
   MAP_NODES,
+  MAP_VIEWBOX,
   NODE_BY_STATION,
   buildLegGeometry,
   findBestMapRoute,
   type MapNode,
 } from '../lib/mapGeometry';
+import { STATION_TICKS } from '../lib/stationTicks';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
 
 interface MapTabProps {
@@ -16,8 +18,17 @@ interface MapTabProps {
   dayType: DayType;
 }
 
+function plaqueToPercentStyle(node: MapNode): React.CSSProperties {
+  const { x, y, w, h } = node.plaque;
+  return {
+    left: `${((x - MAP_VIEWBOX.x) / MAP_VIEWBOX.w) * 100}%`,
+    top: `${((y - MAP_VIEWBOX.y) / MAP_VIEWBOX.h) * 100}%`,
+    width: `${(w / MAP_VIEWBOX.w) * 100}%`,
+    height: `${(h / MAP_VIEWBOX.h) * 100}%`,
+  };
+}
+
 export function MapTab({ data, dayType }: MapTabProps) {
-  // Completely independent route state for the interactive scheme tab
   const [startNodeId, setStartNodeId] = useState<string | null>(null);
   const [endNodeId, setEndNodeId] = useState<string | null>(null);
   const [routeAnimKey, setRouteAnimKey] = useState<number>(0);
@@ -42,7 +53,7 @@ export function MapTab({ data, dayType }: MapTabProps) {
     return findBestMapRoute(data, dayType, startNode, endNode);
   }, [data, dayType, startNode, endNode]);
 
-  // Build exact directed SVG leg paths, animation timings, and visited station IDs
+  // Compute directed leg paths AND exact per-station reveal timestamp synced to the moving line tip!
   const routeVisual = useMemo(() => {
     if (!trip) return null;
 
@@ -52,75 +63,123 @@ export function MapTab({ data, dayType }: MapTabProps) {
       delayMs: number;
       durationMs: number;
     }> = [];
-    const visitedIds = new Set<string>();
-    const activeHubNodeIds = new Set<string>();
 
-    let cursorMs = 40;
+    // Map stationId -> earliest reveal timestamp in ms
+    const stationRevealMs = new Map<string, number>();
+    const hubRevealMs = new Map<string, number>();
+
+    let cursorMs = 60;
     for (const leg of trip.legs) {
       const { d, visitedStationIds } = buildLegGeometry(leg);
-      for (const sid of visitedStationIds) {
-        visitedIds.add(sid);
-        const node = NODE_BY_STATION[sid];
-        if (node?.hubGradId) activeHubNodeIds.add(node.id);
-      }
-      // Duration proportional to stops count for natural steady travel speed
-      const durationMs = Math.max(320, Math.min(680, 180 + leg.stopsCount * 75));
+      const stops = Math.max(1, visitedStationIds.length - 1);
+      // Constant visual travel pace: ~115ms per stop, min 280ms
+      const durationMs = Math.max(280, stops * 115);
+
       legs.push({
         d,
         color: leg.line.color,
         delayMs: cursorMs,
         durationMs,
       });
-      cursorMs += durationMs + 70;
+
+      visitedStationIds.forEach((sid, idx) => {
+        const tMs = Math.round(cursorMs + (idx / stops) * durationMs);
+        const prev = stationRevealMs.get(sid);
+        if (prev === undefined || tMs < prev) {
+          stationRevealMs.set(sid, tMs);
+        }
+        const node = NODE_BY_STATION[sid];
+        if (node?.hubGradId) {
+          const prevHub = hubRevealMs.get(node.id);
+          if (prevHub === undefined || tMs < prevHub) {
+            hubRevealMs.set(node.id, tMs);
+          }
+        }
+      });
+
+      cursorMs += durationMs + 45;
     }
 
-    // Also include both sides of any visited transfer hub so its dual label stays vivid
-    for (const hubId of activeHubNodeIds) {
+    // Ensure both sides of any visited transfer hub reveal together when the line hits the hub
+    for (const [hubId, tMs] of hubRevealMs.entries()) {
       const hubNode = MAP_NODES.find((n) => n.id === hubId);
       if (hubNode) {
-        for (const sid of hubNode.stationIds) visitedIds.add(sid);
+        for (const sid of hubNode.stationIds) {
+          const prev = stationRevealMs.get(sid);
+          if (prev === undefined || tMs < prev) stationRevealMs.set(sid, tMs);
+        }
       }
     }
+
+    const activeTicks = Array.from(stationRevealMs.entries())
+      .filter(([sid]) => Boolean(STATION_TICKS[sid]))
+      .map(([sid, revealMs]) => ({
+        id: sid,
+        geom: STATION_TICKS[sid],
+        revealMs,
+      }));
+
+    const activeHubs = Array.from(hubRevealMs.entries())
+      .map(([hubId, revealMs]) => ({
+        node: MAP_NODES.find((n) => n.id === hubId)!,
+        revealMs,
+      }))
+      .filter((item) => Boolean(item.node));
 
     return {
       legs,
-      visitedIds: Array.from(visitedIds),
-      activeHubs: MAP_NODES.filter((n) => activeHubNodeIds.has(n.id)),
-      totalAnimMs: cursorMs,
+      stationRevealMs,
+      activeTicks,
+      activeHubs,
+      endRevealMs: Math.max(0, cursorMs - 45),
     };
   }, [trip]);
 
-  // Dynamic CSS selectors to keep ONLY on-route station labels/ticks/hubs vivid while everything else turns gray
-  const routeHighlightCss = useMemo(() => {
+  // Synchronized CSS keyframes: keep each on-route label gray until its exact revealMs, then wake smoothly to vivid color!
+  const routeRevealCss = useMemo(() => {
     if (!routeVisual) return '';
-    const stSelectors = routeVisual.visitedIds
-      .map((id) => `.vmap-stage.has-route .vmap-svg [data-st~="${id}"]`)
-      .join(',\n');
-    const tickRectSelectors = routeVisual.visitedIds
-      .map((id) => `.vmap-stage.has-route .vmap-svg .vmap-tick[data-st~="${id}"] rect`)
-      .join(',\n');
-    const hubCoreSelectors = routeVisual.visitedIds
-      .map((id) => `.vmap-stage.has-route .vmap-svg .vmap-hub[data-st~="${id}"] .vmap-hub-core`)
-      .join(',\n');
-    const hubOuterSelectors = routeVisual.visitedIds
-      .map((id) => `.vmap-stage.has-route .vmap-svg .vmap-hub[data-st~="${id}"] .vmap-hub-outer`)
-      .join(',\n');
+    const rules: string[] = [];
+    // Unique animation name suffix per routeAnimKey guarantees CSS restarts cleanly from gray on every new route
+    const k = routeAnimKey;
 
-    return `
-      ${stSelectors} {
-        opacity: 1 !important;
+    rules.push(`
+      @keyframes vmapWakeLabel_${k} {
+        from { fill: var(--vmap-gray-text); }
+        to { fill: var(--vmap-label-vivid); }
       }
-      ${tickRectSelectors} {
-        filter: none !important;
+      @keyframes vmapWakeRed_${k} {
+        from { fill: var(--vmap-gray-text); }
+        to { fill: var(--vmap-red-text); }
       }
-      ${hubCoreSelectors} {
-        filter: none !important;
+      @keyframes vmapWakeBlue_${k} {
+        from { fill: var(--vmap-gray-text); }
+        to { fill: var(--vmap-blue-text); }
       }
-      ${hubOuterSelectors} {
-        opacity: 1 !important;
+      @keyframes vmapWakeGreen_${k} {
+        from { fill: var(--vmap-gray-text); }
+        to { fill: var(--vmap-green-text); }
       }
-    `;
-  }, [routeVisual]);
+    `);
+
+    for (const [sid, ms] of routeVisual.stationRevealMs.entries()) {
+      rules.push(`
+        .vmap-stage.has-route .vmap-svg .vmap-label[data-st~="${sid}"]:not(.cls-62) {
+          animation: vmapWakeLabel_${k} 180ms ease ${ms}ms both !important;
+        }
+        .vmap-stage.has-route .vmap-svg .vmap-label[data-st~="${sid}"] .cls-37 {
+          animation: vmapWakeRed_${k} 180ms ease ${ms}ms both !important;
+        }
+        .vmap-stage.has-route .vmap-svg .vmap-label[data-st~="${sid}"] .cls-52 {
+          animation: vmapWakeBlue_${k} 180ms ease ${ms}ms both !important;
+        }
+        .vmap-stage.has-route .vmap-svg .vmap-label[data-st~="${sid}"] .cls-164 {
+          animation: vmapWakeGreen_${k} 180ms ease ${ms}ms both !important;
+        }
+      `);
+    }
+
+    return rules.join('\n');
+  }, [routeVisual, routeAnimKey]);
 
   const handleTapNode = (node: MapNode) => {
     if (!startNodeId) {
@@ -143,7 +202,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
       return;
     }
 
-    // If a full route is already shown, tapping a new station starts a fresh route from it
     hapticSelect();
     setStartNodeId(node.id);
     setEndNodeId(null);
@@ -177,18 +235,39 @@ export function MapTab({ data, dayType }: MapTabProps) {
 
   return (
     <div className="vmap-standalone">
-      {routeHighlightCss && <style>{routeHighlightCss}</style>}
+      {routeRevealCss && <style>{routeRevealCss}</style>}
 
       {/* Full-size borderless vertical SVG directly on the canvas */}
       <div className={`vmap-stage ${routeVisual ? 'has-route' : ''}`}>
-        {/* Base vertical vector map */}
+        {/* Layer 0: Liquid Glass plaques BEHIND selected start & end stations + labels */}
+        <div className="vmap-plaque-layer" aria-hidden="true">
+          {startNode && (
+            <div
+              key={`plaque-start-${startNode.id}`}
+              className="vmap-glass-plaque"
+              style={plaqueToPercentStyle(startNode)}
+            />
+          )}
+          {endNode && (
+            <div
+              key={`plaque-end-${endNode.id}-${routeAnimKey}`}
+              className="vmap-glass-plaque"
+              style={{
+                ...plaqueToPercentStyle(endNode),
+                animationDelay: routeVisual ? `${Math.max(0, routeVisual.endRevealMs - 80)}ms` : '0ms',
+              }}
+            />
+          )}
+        </div>
+
+        {/* Layer 1: Base vertical vector map */}
         <div
           className="vmap-layer"
           dangerouslySetInnerHTML={{ __html: verticalSvgRaw }}
           aria-hidden="true"
         />
 
-        {/* Animated route overlay + interactive station hit targets */}
+        {/* Layer 2: Synchronized animated route strokes, ticks, transfer hubs + hit targets */}
         <svg
           className="vmap-overlay"
           viewBox="96 552 648 884"
@@ -210,16 +289,16 @@ export function MapTab({ data, dayType }: MapTabProps) {
             </linearGradient>
           </defs>
 
-          {/* Animated vivid colored route segments */}
           {routeVisual && (
             <g key={routeAnimKey}>
+              {/* 1. Animated vivid route line segments drawn at constant speed */}
               {routeVisual.legs.map((leg, idx) => (
                 <path
                   key={`leg-${idx}`}
                   d={leg.d}
                   fill="none"
                   stroke={leg.color}
-                  strokeWidth={9}
+                  strokeWidth={8.4}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   pathLength={100}
@@ -231,8 +310,23 @@ export function MapTab({ data, dayType }: MapTabProps) {
                 />
               ))}
 
-              {/* Re-draw active transfer hub circles cleanly ON TOP of animated colored route strokes */}
-              {routeVisual.activeHubs.map((hub) => {
+              {/* 2. Synchronized vivid station ticks lighting up right as the colored line arrives */}
+              {routeVisual.activeTicks.map(({ id, geom, revealMs }) => (
+                <rect
+                  key={`tick-${id}`}
+                  x={geom.x}
+                  y={geom.y}
+                  width={geom.width}
+                  height={geom.height}
+                  fill={geom.color}
+                  transform={geom.transform}
+                  className="vmap-sync-reveal"
+                  style={{ animationDelay: `${revealMs}ms` }}
+                />
+              ))}
+
+              {/* 3. Synchronized vivid 3-ring transfer hubs lighting up right as the colored line arrives */}
+              {routeVisual.activeHubs.map(({ node: hub, revealMs }) => {
                 const gradMap: Record<string, string> = {
                   'vmap-hub-red-blue': 'ov-hub-red-blue',
                   'vmap-hub-red-green': 'ov-hub-red-green',
@@ -240,7 +334,11 @@ export function MapTab({ data, dayType }: MapTabProps) {
                 };
                 const grad = gradMap[hub.hubGradId ?? ''] ?? 'ov-hub-red-blue';
                 return (
-                  <g key={`active-hub-${hub.id}`} className="vmap-hub-pop">
+                  <g
+                    key={`active-hub-${hub.id}`}
+                    className="vmap-sync-reveal"
+                    style={{ animationDelay: `${revealMs}ms` }}
+                  >
                     <circle className="vmap-hub-outer" cx={hub.x} cy={hub.y} r="13.2" />
                     <circle className="vmap-hub-gap" cx={hub.x} cy={hub.y} r="9.6" />
                     <circle cx={hub.x} cy={hub.y} r="6.7" fill={`url(#${grad})`} />
@@ -250,62 +348,24 @@ export function MapTab({ data, dayType }: MapTabProps) {
             </g>
           )}
 
-          {/* Start & End station indicator rings */}
-          {startNode && (
-            <g className="vmap-endpoint-pop" key={`start-${startNode.id}`}>
-              <circle
-                cx={startNode.x}
-                cy={startNode.y}
-                r={startNode.hubGradId ? 17.5 : 13.5}
-                className="vmap-endpoint-ring start"
-              />
-            </g>
-          )}
-
-          {endNode && (
-            <g className="vmap-endpoint-pop" key={`end-${endNode.id}-${routeAnimKey}`}>
-              <circle
-                cx={endNode.x}
-                cy={endNode.y}
-                r={endNode.hubGradId ? 17.5 : 13.5}
-                className="vmap-endpoint-ring end"
-              />
-            </g>
-          )}
-
-          {/* Invisible generous touch targets over all 27 nodes & labels */}
-          {MAP_NODES.map((node) => {
-            const hitX =
-              node.labelSide === 'left'
-                ? 100
-                : node.labelSide === 'right'
-                  ? node.x - 24
-                  : node.x - 32;
-            const hitW =
-              node.labelSide === 'left'
-                ? node.x - 100 + 26
-                : node.labelSide === 'right'
-                  ? 740 - (node.x - 24)
-                  : 64;
-
-            return (
-              <rect
-                key={`hit-${node.id}`}
-                x={hitX}
-                y={node.y - 26}
-                width={hitW}
-                height={52}
-                rx={12}
-                fill="transparent"
-                className="vmap-hotspot"
-                onClick={() => handleTapNode(node)}
-              />
-            );
-          })}
+          {/* Generous invisible touch targets over all 27 nodes & labels */}
+          {MAP_NODES.map((node) => (
+            <rect
+              key={`hit-${node.id}`}
+              x={node.plaque.x - 4}
+              y={node.plaque.y - 4}
+              width={node.plaque.w + 8}
+              height={node.plaque.h + 8}
+              rx={12}
+              fill="transparent"
+              className="vmap-hotspot"
+              onClick={() => handleTapNode(node)}
+            />
+          ))}
         </svg>
       </div>
 
-      {/* Compact Liquid Glass route bar when user interacts with the map */}
+      {/* Compact Liquid Glass route bar */}
       {startNode ? (
         <div className="vmap-route-bar glass-card">
           <div className="vmap-route-bar-info">

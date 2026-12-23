@@ -1095,6 +1095,26 @@ input {
 }
 
 /* === Standalone Vertical Interactive SVG Map === */
+[data-theme='light'] {
+  --vmap-label-vivid: #171d1c;
+  --vmap-red-text: #d32c33;
+  --vmap-blue-text: #0d79af;
+  --vmap-green-text: #00914d;
+  --vmap-gray-line: #cdcdc3;
+  --vmap-gray-text: #a5a59b;
+  --vmap-gray-hub-outer: #adada3;
+}
+
+[data-theme='dark'] {
+  --vmap-label-vivid: #f2f5f8;
+  --vmap-red-text: #f0545b;
+  --vmap-blue-text: #4eb4ec;
+  --vmap-green-text: #29c278;
+  --vmap-gray-line: #43454b;
+  --vmap-gray-text: #656870;
+  --vmap-gray-hub-outer: #595c64;
+}
+
 .vmap-standalone {
   margin: -4px -8px 0;
   display: flex;
@@ -1110,10 +1130,47 @@ input {
   aspect-ratio: 648 / 884;
 }
 
-.vmap-layer,
+.vmap-plaque-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.vmap-glass-plaque {
+  position: absolute;
+  border-radius: 11px;
+  background: var(--glass-bg-active);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: var(--glass-specular), 0 6px 18px rgba(0, 0, 0, 0.14);
+  animation: vmapPlaqueIn 0.24s var(--spring-ease) both;
+}
+
+@keyframes vmapPlaqueIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.vmap-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 .vmap-overlay {
   position: absolute;
   inset: 0;
+  z-index: 2;
   width: 100%;
   height: 100%;
   display: block;
@@ -1125,14 +1182,26 @@ input {
   display: block;
 }
 
-/* Light theme vertical SVG colors */
-[data-theme='light'] .vmap-svg .cls-102,
-[data-theme='light'] .vmap-svg .cls-103 {
-  fill: #171d1c;
+/* Base vivid vertical SVG colors */
+.vmap-svg .cls-102,
+.vmap-svg .cls-103 {
+  fill: var(--vmap-label-vivid);
 }
 
-[data-theme='light'] .vmap-svg .cls-62 {
-  stroke: #eeede0;
+.vmap-svg .cls-62 {
+  stroke: var(--bg-app);
+}
+
+.vmap-svg .cls-37 {
+  fill: var(--vmap-red-text);
+}
+
+.vmap-svg .cls-52 {
+  fill: var(--vmap-blue-text);
+}
+
+.vmap-svg .cls-164 {
+  fill: var(--vmap-green-text);
 }
 
 [data-theme='light'] .vmap-hub-outer {
@@ -1141,16 +1210,6 @@ input {
 
 [data-theme='light'] .vmap-hub-gap {
   fill: #eeede0;
-}
-
-/* Dark Anthracite theme vertical SVG colors */
-[data-theme='dark'] .vmap-svg .cls-102,
-[data-theme='dark'] .vmap-svg .cls-103 {
-  fill: #f2f5f8;
-}
-
-[data-theme='dark'] .vmap-svg .cls-62 {
-  stroke: #1b1b1f;
 }
 
 /* Transfer circle in Dark theme: white outer ring + Anthracite inner ring */
@@ -1162,61 +1221,36 @@ input {
   fill: #28282d;
 }
 
-/* Crisp transfer label accent colors in Dark theme */
-[data-theme='dark'] .vmap-svg .cls-52 {
-  fill: #4eb4ec;
-}
-
-[data-theme='dark'] .vmap-svg .cls-37 {
-  fill: #f0545b;
-}
-
-[data-theme='dark'] .vmap-svg .cls-164 {
-  fill: #29c278;
-}
-
-/* === Route Highlighting: Gray out everything outside the active route === */
-.vmap-svg .vmap-base-line,
-.vmap-svg .vmap-label,
-.vmap-svg .vmap-tick,
-.vmap-svg .vmap-hub {
-  transition: opacity 0.25s ease, stroke 0.25s ease;
-}
-
-[data-theme='light'] .vmap-stage.has-route .vmap-svg .vmap-base-line {
-  stroke: #c7c7bd !important;
-}
-
-[data-theme='dark'] .vmap-stage.has-route .vmap-svg .vmap-base-line {
-  stroke: #424449 !important;
-}
-
-.vmap-stage.has-route .vmap-svg .vmap-label {
-  opacity: 0.28;
-}
-
-.vmap-stage.has-route .vmap-svg .vmap-tick {
-  opacity: 0.34;
+/* === Seamless flat monochrome gray for entire base map when route is active === */
+.vmap-stage.has-route .vmap-svg .vmap-base-line {
+  stroke: var(--vmap-gray-line) !important;
 }
 
 .vmap-stage.has-route .vmap-svg .vmap-tick rect {
-  filter: grayscale(1);
+  fill: var(--vmap-gray-line) !important;
 }
 
-.vmap-stage.has-route .vmap-svg .vmap-hub {
-  opacity: 0.32;
+.vmap-stage.has-route .vmap-svg text.vmap-label:not(.cls-62),
+.vmap-stage.has-route .vmap-svg text.vmap-label .cls-37,
+.vmap-stage.has-route .vmap-svg text.vmap-label .cls-52,
+.vmap-stage.has-route .vmap-svg text.vmap-label .cls-164 {
+  fill: var(--vmap-gray-text);
+}
+
+.vmap-stage.has-route .vmap-svg .vmap-hub .vmap-hub-outer {
+  fill: var(--vmap-gray-hub-outer) !important;
 }
 
 .vmap-stage.has-route .vmap-svg .vmap-hub .vmap-hub-core {
-  filter: grayscale(1);
+  fill: var(--vmap-gray-line) !important;
 }
 
-/* === Animated vivid route line drawing === */
+/* === Animated vivid route line drawing (linear pace synced to domino station reveals) === */
 .vmap-route-stroke {
   stroke-dasharray: 100;
   stroke-dashoffset: 100;
   animation-name: vmapDrawRoute;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
 
@@ -1229,42 +1263,18 @@ input {
   }
 }
 
-.vmap-hub-pop {
-  animation: vmapFadePop 0.26s ease both;
+.vmap-sync-reveal {
+  opacity: 0;
+  animation: vmapSyncPop 160ms ease both;
 }
 
-.vmap-endpoint-pop {
-  animation: vmapFadePop 0.22s ease both;
-}
-
-@keyframes vmapFadePop {
+@keyframes vmapSyncPop {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
   }
-}
-
-.vmap-endpoint-ring {
-  fill: none;
-  stroke-width: 3.6;
-}
-
-[data-theme='light'] .vmap-endpoint-ring.start {
-  stroke: #171d1c;
-}
-
-[data-theme='dark'] .vmap-endpoint-ring.start {
-  stroke: #ffffff;
-}
-
-.vmap-endpoint-ring.end {
-  stroke: #0d79af;
-}
-
-[data-theme='dark'] .vmap-endpoint-ring.end {
-  stroke: #c5d1dd;
 }
 
 .vmap-hotspot {
@@ -1333,9 +1343,12 @@ input {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vmap-route-stroke {
+  .vmap-route-stroke,
+  .vmap-sync-reveal,
+  .vmap-glass-plaque {
     animation: none !important;
     stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
   }
 }
 

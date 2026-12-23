@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const srcPath = path.resolve(__dirname, '../design-assets/Вчасно Вертикальная.svg');
-const outPath = path.resolve(__dirname, '../src/assets/map-vertical.svg');
+const outSvgPath = path.resolve(__dirname, '../src/assets/map-vertical.svg');
+const outTicksPath = path.resolve(__dirname, '../src/lib/stationTicks.ts');
 
 let svg = fs.readFileSync(srcPath, 'utf8');
 
@@ -16,8 +17,7 @@ svg = svg.replace(/<g class="cls-79">[\s\S]*?<\/g>\s*<\/g>/, '');
 // 2. Replace Illustrator font names with Montserrat
 svg = svg.replace(/Montserrat-SemiBold,\s*Montserrat/g, 'Montserrat, sans-serif');
 
-// 3. Tight, maximally large viewBox with safe side padding so labels never touch screen edges
-//    Leftmost text ~108, rightmost text ~730 -> x=96..744 (width 648), y=552..1436 (height 884)
+// 3. Tight, maximally large viewBox with comfortable margin so labels never hug screen edges
 svg = svg.replace(/viewBox="[^"]+"/, 'viewBox="96 552 648 884"');
 svg = svg.replace('<svg ', '<svg class="vmap-svg" ');
 
@@ -46,19 +46,14 @@ const makeHubSvg = (id, stations, cx, cy, gradId) => `
     <circle class="vmap-hub-core" cx="${cx}" cy="${cy}" r="6.7" fill="url(#${gradId})"/>
   </g>`;
 
-// Hub 1: Майдан Конституції / Історичний музей (303, 832)
 svg = svg.replace(
   /<g>\s*<g>\s*<image[^>]*translate\(290\.4 819\.7\)[\s\S]*?<\/g>\s*<path class="cls-42"[\s\S]*?\/>\s*<\/g>/,
   makeHubSvg('maidan', 'maidan-konstytutsii istorychnyi-muzei', 303, 832, 'vmap-hub-red-blue')
 );
-
-// Hub 2: Спортивна / Метробудівників (303, 960)
 svg = svg.replace(
   /<g>\s*<g>\s*<image[^>]*translate\(290\.4 947\.7\)[\s\S]*?<\/g>\s*<path class="cls-42"[\s\S]*?\/>\s*<\/g>/,
   makeHubSvg('sportyvna', 'sportyvna metrobudivnykiv', 303, 960, 'vmap-hub-red-green')
 );
-
-// Hub 3: Держпром / Університет (514.81, 896)
 svg = svg.replace(
   /<g>\s*<g>\s*<image[^>]*translate\(502\.4 883\.7\)[\s\S]*?<\/g>\s*<path class="cls-42"[\s\S]*?\/>\s*<\/g>/,
   makeHubSvg('derzhprom', 'derzhprom universytet', 514.81, 896, 'vmap-hub-green-blue')
@@ -69,7 +64,7 @@ svg = svg.replace('<path class="cls-63"', '<path class="cls-63 vmap-base-line"')
 svg = svg.replace('<line class="cls-64"', '<line class="cls-64 vmap-base-line"');
 svg = svg.replace('<path class="cls-60"', '<path class="cls-60 vmap-base-line"');
 
-// 7. Tag every <text> (and the Beketova halo <g>) with its station id(s) so on-route labels stay vivid!
+// 7. Tag every <text> with its station id(s)
 const TEXT_MATCHERS = [
   { test: /Майдан Конституції/i, st: 'maidan-konstytutsii istorychnyi-muzei' },
   { test: /Левада/i, st: 'levada' },
@@ -110,7 +105,8 @@ svg = svg.replace(/<text\b([^>]*)>([\s\S]*?)<\/text>/g, (full, attrs, inner) => 
   return `<text${clsMerged} data-st="${match.st}">${inner}</text>`;
 });
 
-// 8. Tag all station tick <g> groups containing 2 <rect>s by matching their (x, y) to the closest station
+// 8. Strip the gradient underlay <rect> under each station tick, keep ONLY the solid station tick <rect>,
+//    and export exact tick geometry to src/lib/stationTicks.ts for synchronized animated overlay!
 const STATION_COORDS = [
   { id: 'kholodna-hora', x: 303, y: 640 },
   { id: 'vokzalna', x: 303, y: 704 },
@@ -138,11 +134,31 @@ const STATION_COORDS = [
   { id: 'saltivska', x: 525, y: 1344 },
 ];
 
-let taggedTicks = 0;
+const COLOR_BY_CLASS = {
+  'cls-37': '#d32c33',
+  'cls-52': '#0d79af',
+  'cls-164': '#00914d',
+};
+
+const exportedTicks = {};
+let strippedGradients = 0;
+
 svg = svg.replace(/<g>(\s*<rect\b[\s\S]*?)<\/g>/g, (full, inner) => {
-  const xm = inner.match(/\bx="([\d.]+)"/);
-  const ym = inner.match(/\by="([\d.]+)"/);
-  if (!xm || !ym) return full;
+  const rects = [...inner.matchAll(/<rect\b([^>]*)\/>/g)].map((m) => m[1]);
+  if (rects.length < 2) return full;
+
+  // Keep only the solid-color station tick rect (cls-37, cls-52, cls-164)
+  const solidAttr = rects.find((r) => /class="(cls-37|cls-52|cls-164)"/.test(r));
+  if (!solidAttr) return full;
+
+  const xm = solidAttr.match(/\bx="([\d.]+)"/);
+  const ym = solidAttr.match(/\by="([\d.]+)"/);
+  const wm = solidAttr.match(/\bwidth="([\d.]+)"/);
+  const hm = solidAttr.match(/\bheight="([\d.]+)"/);
+  const cm = solidAttr.match(/\bclass="(cls-37|cls-52|cls-164)"/);
+  const tm = solidAttr.match(/\btransform="([^"]+)"/);
+  if (!xm || !ym || !wm || !hm || !cm) return full;
+
   const rx = Number(xm[1]);
   const ry = Number(ym[1]);
   let best = null;
@@ -154,14 +170,32 @@ svg = svg.replace(/<g>(\s*<rect\b[\s\S]*?)<\/g>/g, (full, inner) => {
       best = sc;
     }
   }
-  if (best && bestDist < 25) {
-    taggedTicks++;
-    return `<g class="vmap-tick" data-st="${best.id}">${inner}</g>`;
-  }
-  return full;
+  if (!best || bestDist >= 25) return full;
+
+  strippedGradients++;
+  exportedTicks[best.id] = {
+    x: Number(xm[1]),
+    y: Number(ym[1]),
+    width: Number(wm[1]),
+    height: Number(hm[1]),
+    color: COLOR_BY_CLASS[cm[1]],
+    ...(tm ? { transform: tm[1] } : {}),
+  };
+
+  return `<g class="vmap-tick" data-st="${best.id}">\n    <rect${solidAttr}/>\n  </g>`;
 });
 
-fs.writeFileSync(outPath, svg, 'utf8');
+fs.writeFileSync(outSvgPath, svg, 'utf8');
+fs.writeFileSync(
+  outTicksPath,
+  `// Auto-generated by scripts/prepare-vertical-map.mjs\nexport interface StationTickGeom {\n  x: number;\n  y: number;\n  width: number;\n  height: number;\n  color: string;\n  transform?: string;\n}\n\nexport const STATION_TICKS: Record<string, StationTickGeom> = ${JSON.stringify(
+    exportedTicks,
+    null,
+    2
+  )};\n`,
+  'utf8'
+);
+
 console.log(
-  `Generated ${outPath} (${(svg.length / 1024).toFixed(1)} KB) | hubs=3 | taggedTexts=${taggedTexts} | taggedTicks=${taggedTicks}`
+  `Generated map-vertical.svg (${(svg.length / 1024).toFixed(1)} KB) | strippedGradients=${strippedGradients} | taggedTexts=${taggedTexts}`
 );
