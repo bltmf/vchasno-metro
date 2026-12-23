@@ -1,0 +1,916 @@
+<svg class="vmap-svg" id="_6_1" data-name="6_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="86 544 662 900">
+  <defs>
+    <style>
+      .cls-1 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-2 {
+        letter-spacing: 0em;
+      }
+
+      .cls-3 {
+        letter-spacing: -.05em;
+      }
+
+      .cls-4 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-5 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-6 {
+        fill: url(#_Безымянный_градиент_88-2);
+      }
+
+      .cls-7 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-8 {
+        letter-spacing: 0em;
+      }
+
+      .cls-9 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-10 {
+        letter-spacing: 0em;
+      }
+
+      .cls-11 {
+        letter-spacing: 0em;
+      }
+
+      .cls-12 {
+        fill: url(#_Безымянный_градиент_88-5);
+      }
+
+      .cls-13 {
+        letter-spacing: 0em;
+      }
+
+      .cls-14 {
+        letter-spacing: .03em;
+      }
+
+      .cls-15 {
+        letter-spacing: 0em;
+      }
+
+      .cls-16 {
+        fill: url(#_Безымянный_градиент_88-4);
+      }
+
+      .cls-17 {
+        fill: url(#_Безымянный_градиент_99);
+      }
+
+      .cls-18 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-19 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-20 {
+        fill: url(#_Безымянный_градиент_99-8);
+      }
+
+      .cls-21 {
+        letter-spacing: 0em;
+      }
+
+      .cls-22 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-23 {
+        fill: url(#_Безымянный_градиент_99-4);
+      }
+
+      .cls-24 {
+        letter-spacing: 0em;
+      }
+
+      .cls-25 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-26 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-27 {
+        letter-spacing: 0em;
+      }
+
+      .cls-28 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-29 {
+        letter-spacing: 0em;
+      }
+
+      .cls-30 {
+        letter-spacing: 0em;
+      }
+
+      .cls-31 {
+        letter-spacing: 0em;
+      }
+
+      .cls-32 {
+        letter-spacing: 0em;
+      }
+
+      .cls-33 {
+        letter-spacing: .02em;
+      }
+
+      .cls-34 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-35 {
+        letter-spacing: 0em;
+      }
+
+      .cls-36 {
+        letter-spacing: 0em;
+      }
+
+      .cls-37 {
+        fill: #d32c33;
+      }
+
+      .cls-38 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-39 {
+        letter-spacing: 0em;
+      }
+
+      .cls-40 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-41 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-42 {
+        fill: #fff;
+      }
+
+      .cls-43 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-44 {
+        fill: url(#_Безымянный_градиент_32-5);
+      }
+
+      .cls-45 {
+        letter-spacing: 0em;
+      }
+
+      .cls-46 {
+        letter-spacing: 0em;
+      }
+
+      .cls-47 {
+        fill: url(#_Безымянный_градиент_32-3);
+      }
+
+      .cls-48 {
+        letter-spacing: .01em;
+      }
+
+      .cls-49 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-50 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-51 {
+        letter-spacing: 0em;
+      }
+
+      .cls-52 {
+        fill: #0d79af;
+      }
+
+      .cls-53 {
+        letter-spacing: 0em;
+      }
+
+      .cls-54 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-55 {
+        letter-spacing: 0em;
+      }
+
+      .cls-56 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-57 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-58, .cls-59, .cls-60, .cls-61, .cls-62, .cls-63, .cls-64 {
+        fill: none;
+      }
+
+      .cls-65 {
+        letter-spacing: 0em;
+      }
+
+      .cls-66 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-67 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-68 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-69 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-70 {
+        fill: url(#_Безымянный_градиент_32);
+      }
+
+      .cls-71 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-72 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-73 {
+        fill: url(#_Безымянный_градиент_99-6);
+      }
+
+      .cls-74 {
+        letter-spacing: 0em;
+      }
+
+      .cls-75 {
+        letter-spacing: 0em;
+      }
+
+      .cls-76 {
+        letter-spacing: 0em;
+      }
+
+      .cls-77 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-78 {
+        letter-spacing: .03em;
+      }
+
+      .cls-79 {
+        clip-path: url(#clippath-1);
+      }
+
+      .cls-59 {
+        stroke: #666;
+      }
+
+      .cls-59, .cls-60, .cls-61, .cls-62, .cls-63, .cls-64 {
+        stroke-miterlimit: 10;
+      }
+
+      .cls-59, .cls-61 {
+        stroke-width: .5px;
+      }
+
+      .cls-80 {
+        letter-spacing: 0em;
+      }
+
+      .cls-81 {
+        fill: url(#_Безымянный_градиент_99-9);
+      }
+
+      .cls-82 {
+        letter-spacing: 0em;
+      }
+
+      .cls-83 {
+        fill: url(#_Безымянный_градиент_32-4);
+      }
+
+      .cls-84 {
+        letter-spacing: .02em;
+      }
+
+      .cls-85 {
+        fill: url(#_Безымянный_градиент_130);
+      }
+
+      .cls-86 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-60 {
+        stroke: #0d79af;
+      }
+
+      .cls-60, .cls-63, .cls-64 {
+        stroke-width: 8px;
+      }
+
+      .cls-87 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-88 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-89 {
+        fill: url(#_Безымянный_градиент_99-7);
+      }
+
+      .cls-90 {
+        fill: url(#_Безымянный_градиент_130-2);
+      }
+
+      .cls-61 {
+        stroke: #ccc;
+      }
+
+      .cls-91 {
+        letter-spacing: 0em;
+      }
+
+      .cls-92 {
+        letter-spacing: 0em;
+      }
+
+      .cls-93 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-94 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-95 {
+        letter-spacing: 0em;
+      }
+
+      .cls-96 {
+        letter-spacing: 0em;
+      }
+
+      .cls-97 {
+        letter-spacing: 0em;
+      }
+
+      .cls-98 {
+        fill: url(#_Безымянный_градиент_99-5);
+      }
+
+      .cls-99 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-100 {
+        letter-spacing: .02em;
+      }
+
+      .cls-101 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-62 {
+        stroke: #fff;
+        stroke-width: 6px;
+      }
+
+      .cls-62, .cls-102, .cls-103 {
+        font-family: Montserrat, sans-serif;
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .cls-104 {
+        letter-spacing: -.04em;
+      }
+
+      .cls-105 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-106 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-107 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-108 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-109 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-110 {
+        fill: url(#_Безымянный_градиент_88);
+      }
+
+      .cls-111 {
+        letter-spacing: 0em;
+      }
+
+      .cls-112 {
+        letter-spacing: .02em;
+      }
+
+      .cls-113 {
+        letter-spacing: 0em;
+      }
+
+      .cls-114 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-115 {
+        letter-spacing: 0em;
+      }
+
+      .cls-116 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-117 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-118 {
+        letter-spacing: 0em;
+      }
+
+      .cls-119 {
+        fill: url(#_Безымянный_градиент_99-2);
+      }
+
+      .cls-120 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-121 {
+        letter-spacing: 0em;
+      }
+
+      .cls-122 {
+        letter-spacing: 0em;
+      }
+
+      .cls-123 {
+        letter-spacing: 0em;
+      }
+
+      .cls-124 {
+        letter-spacing: 0em;
+      }
+
+      .cls-125 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-126 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-127 {
+        letter-spacing: 0em;
+      }
+
+      .cls-128 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-129 {
+        letter-spacing: 0em;
+      }
+
+      .cls-130 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-131 {
+        letter-spacing: -.05em;
+      }
+
+      .cls-63 {
+        stroke: #00914d;
+      }
+
+      .cls-132 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-133 {
+        letter-spacing: 0em;
+      }
+
+      .cls-134 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-135 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-136 {
+        letter-spacing: 0em;
+      }
+
+      .cls-103 {
+        fill: #1d1d1b;
+      }
+
+      .cls-137 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-138 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-139 {
+        letter-spacing: -.04em;
+      }
+
+      .cls-140 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-141 {
+        letter-spacing: 0em;
+      }
+
+      .cls-142 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-143 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-144 {
+        fill: url(#_Безымянный_градиент_258);
+      }
+
+      .cls-145 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-146 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-147 {
+        fill: url(#_Безымянный_градиент_88-3);
+      }
+
+      .cls-148 {
+        fill: url(#_Безымянный_градиент_242);
+      }
+
+      .cls-149 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-150 {
+        letter-spacing: 0em;
+      }
+
+      .cls-151 {
+        letter-spacing: 0em;
+      }
+
+      .cls-152 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-153 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-154 {
+        letter-spacing: .02em;
+      }
+
+      .cls-155 {
+        letter-spacing: 0em;
+      }
+
+      .cls-156 {
+        letter-spacing: 0em;
+      }
+
+      .cls-157 {
+        letter-spacing: -.05em;
+      }
+
+      .cls-158 {
+        clip-path: url(#clippath);
+      }
+
+      .cls-159 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-160 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-161 {
+        letter-spacing: -.08em;
+      }
+
+      .cls-162 {
+        letter-spacing: -.04em;
+      }
+
+      .cls-64 {
+        stroke: #d32c33;
+      }
+
+      .cls-163 {
+        letter-spacing: 0em;
+      }
+
+      .cls-164 {
+        fill: #00914d;
+      }
+
+      .cls-165 {
+        fill: url(#_Безымянный_градиент_32-2);
+      }
+
+      .cls-166 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-167 {
+        fill: url(#_Безымянный_градиент_88-6);
+      }
+
+      .cls-168 {
+        letter-spacing: -.01em;
+      }
+
+      .cls-169 {
+        letter-spacing: 0em;
+      }
+
+      .cls-170 {
+        letter-spacing: 0em;
+      }
+
+      .cls-171 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-172 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-173 {
+        fill: url(#_Безымянный_градиент_99-3);
+      }
+    </style>
+    <clipPath id="clippath">
+      <rect class="cls-58" x="-1387.74" y="-1394.58" width="1110" height="1110"/>
+    </clipPath>
+    <clipPath id="clippath-1">
+      <rect class="cls-58" x="-80.37" y="-1394.58" width="1110" height="1110"/>
+    </clipPath>
+    <linearGradient id="_Безымянный_градиент_99" data-name="Безымянный градиент 99" x1="12212.78" y1="23391.38" x2="12212.78" y2="23367.38" gradientTransform="translate(12515.78 24275.38) rotate(-180)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d32c33"/>
+      <stop offset=".5" stop-color="#90221e"/>
+      <stop offset="1" stop-color="#d32c33"/>
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_99-2" data-name="Безымянный градиент 99" x1="12212.78" y1="23263.2" x2="12212.78" y2="23239.2" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_88" data-name="Безымянный градиент 88" x1="12001.79" y1="23208.79" x2="12001.79" y2="23184.79" gradientTransform="translate(23652.41 -11065.73) rotate(90)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00914d"/>
+      <stop offset=".5" stop-color="#006837"/>
+      <stop offset="1" stop-color="#00914d"/>
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_88-2" data-name="Безымянный градиент 88" x1="12001.79" y1="23272.87" x2="12001.79" y2="23248.87" gradientTransform="translate(23661 -11033.69) rotate(90)" xlink:href="#_Безымянный_градиент_88"/>
+    <linearGradient id="_Безымянный_градиент_99-3" data-name="Безымянный градиент 99" x1="12212.78" y1="23199.12" x2="12212.78" y2="23175.12" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_99-4" data-name="Безымянный градиент 99" x1="12212.78" y1="23135.03" x2="12212.78" y2="23111.03" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_99-5" data-name="Безымянный градиент 99" x1="12212.78" y1="23070.95" x2="12212.78" y2="23046.95" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_99-6" data-name="Безымянный градиент 99" x1="12212.78" y1="23006.86" x2="12212.78" y2="22982.86" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_99-7" data-name="Безымянный градиент 99" x1="12212.78" y1="22942.77" x2="12212.78" y2="22918.77" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_130" data-name="Безымянный градиент 130" x1="19573.18" y1="15107.32" x2="19573.18" y2="15095.32" gradientTransform="translate(19876.19 16504.01) rotate(-180)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d32c33"/>
+      <stop offset="1" stop-color="#90221e"/>
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_99-8" data-name="Безымянный градиент 99" y1="23519.55" y2="23495.55" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_99-9" data-name="Безымянный градиент 99" y1="23583.63" y2="23559.63" xlink:href="#_Безымянный_градиент_99"/>
+    <linearGradient id="_Безымянный_градиент_130-2" data-name="Безымянный градиент 130" x1="19573.18" y1="15988.9" x2="19573.18" y2="15976.9" gradientTransform="translate(-19270.19 -15337.24)" xlink:href="#_Безымянный_градиент_130"/>
+    <linearGradient id="_Безымянный_градиент_88-3" data-name="Безымянный градиент 88" x1="12029.33" y1="23526.38" x2="12029.33" y2="23502.38" gradientTransform="translate(-11504.33 -22682.46)" xlink:href="#_Безымянный_градиент_88"/>
+    <linearGradient id="_Безымянный_градиент_32" data-name="Безымянный градиент 32" x1="12029.33" y1="23718.63" x2="12029.33" y2="23694.63" gradientTransform="translate(-11504.33 -22682.46)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0d79af"/>
+      <stop offset=".5" stop-color="#0f5479"/>
+      <stop offset="1" stop-color="#0d79af"/>
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_32-2" data-name="Безымянный градиент 32" y1="23782.72" y2="23758.72" xlink:href="#_Безымянный_градиент_32"/>
+    <linearGradient id="_Безымянный_градиент_32-3" data-name="Безымянный градиент 32" y1="23846.8" y2="23822.8" xlink:href="#_Безымянный_градиент_32"/>
+    <linearGradient id="_Безымянный_градиент_32-4" data-name="Безымянный градиент 32" y1="23910.89" y2="23886.89" xlink:href="#_Безымянный_градиент_32"/>
+    <linearGradient id="_Безымянный_градиент_32-5" data-name="Безымянный градиент 32" y1="23974.98" y2="23950.98" xlink:href="#_Безымянный_градиент_32"/>
+    <linearGradient id="_Безымянный_градиент_88-4" data-name="Безымянный градиент 88" x1="12029.33" y1="23462.29" x2="12029.33" y2="23438.29" gradientTransform="translate(-11504.33 -22682.46)" xlink:href="#_Безымянный_градиент_88"/>
+    <linearGradient id="_Безымянный_градиент_88-5" data-name="Безымянный градиент 88" x1="12029.33" y1="23398.2" x2="12029.33" y2="23374.2" gradientTransform="translate(-11504.33 -22682.46)" xlink:href="#_Безымянный_градиент_88"/>
+    <linearGradient id="_Безымянный_градиент_88-6" data-name="Безымянный градиент 88" x1="12029.33" y1="23334.12" x2="12029.33" y2="23310.12" gradientTransform="translate(-11504.33 -22682.46)" xlink:href="#_Безымянный_градиент_88"/>
+    <linearGradient id="_Безымянный_градиент_242" data-name="Безымянный градиент 242" x1="19795.18" y1="15924.81" x2="19795.18" y2="15912.81" gradientTransform="translate(-19270.19 -15337.24)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00914d"/>
+      <stop offset="1" stop-color="#006837"/>
+    </linearGradient>
+    <linearGradient id="_Безымянный_градиент_258" data-name="Безымянный градиент 258" x1="19890.79" y1="16465.63" x2="19890.79" y2="16453.63" gradientTransform="translate(20415.79 17798.24) rotate(-180)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0d79af"/>
+      <stop offset="1" stop-color="#0f5479"/>
+    </linearGradient>
+  </defs>
+  
+  
+  <path class="cls-63" d="M525,575.57v288.39c0,19.83-10.58,38.15-27.75,48.06l-111,64.09c-17.17,9.91-38.33,9.91-55.5,0l-27.75-16.02"/>
+  <line class="cls-64" x1="303" y1="639.66" x2="303" y2="1408.69"/>
+  <path class="cls-60" d="M525,1344.6v-416.56c0-19.83-10.58-38.15-27.75-48.06l-111-64.09c-17.17-9.91-38.33-9.91-55.5,0l-27.75,16.02"/>
+  <g>
+    <rect class="cls-17" x="299" y="884" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="892" width="16" height="8"/>
+  </g>
+  <g>
+    <g>
+      <image width="25" height="25" transform="translate(290.4 819.7)" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAAACXBIWXMAAAsSAAALEgHS3X78AAAC+klEQVRIiZ2WPW8kRRCGn56p6Z6Z3fWZwyBLHAIRm8gREb+A4BASMQkhEhJCul9wCEREREpCQHAxvwEhIRmJ5EJO4o4zJ5/tnZnqnW6CmVk89n6ZCrdH/fRb9VbVGjbEF599E/+Rkr/Tkj/TksfGrvzu/OF9s+melYfff/J5fGknnGUlZ1Jympb8lZY8TgtekKy9bB1s9OPPH3wUL4op527CuSt5mU04k5IXUvJcSp4kJX8kbtOjV4KWz/rlvfej1RrnG9xCyRdK3ipFUMqgTIPySlQOY7sRMnvwKK6F2KrC1Q1OG/JFD2r/A02CMgvK61E3QlaBEoCTo+OYLFpsXXNdTdEqRespg2calP2gvBX9rUBy9cBdzlk4i88seZrhU8GngiYZmgilEWaJ5yAoT1OhXu2bG5GcHB2PpNmqwjXNUk2Xtoai7WozCcqd6HnzFmrk+kFWNVhb4bOMXDJ8mqFpRp4oRSI0iTA1wl0jvJoIp2a9pYe4AQFwVc3CWnyW4aRPWyJoKmgrNCZjzyiHRjg1+VbIymek6rF13aVN+7S1St56iuA7S0fPfvS8ERf/TwmAu6yWavxVNYlQJMIkCDMjHBjhiVl7DbMHj+LahJoQsFWvxuu4b1qlbHVp6be3mGD9EwA7r/DO4pZqMvLezk2SMQlK3at5lgrzFZY+f3h/uzXc/KqlG/K2WaopgmcSPHtRuRfWT4KNSgCk0c4EdqzGD4qMMAvCXeM5iMJzk94eAl2DemtxYpd941vp0yaUQdgzwqFZDUne/f3XrbMh9QtcXeP6uZYvmt7SOpoE+0G5d8XSw9jf3q6DmvkcO/RN7zY3rIK2q80sel6LeqP8CcAuakyI2KpaTuncj1fBsHP2guedqKPltVSyC8jOa1xdY7VzmruydwbQLCi/ffXx6K5RunYCVTWu6UAjNX2D/vjtp+vX764gabQ3QYP1XX2GVf31d19u/yNxPa7vmiGCpFzu3+FiOuOimPLhTz/str12iZOj47gOvCn+Bd1ruNyTPnQDAAAAAElFTkSuQmCC"/>
+      <path class="vmap-ring-outer" d="M302.99,822.66h0c3.3,0,6.37,1.77,8.02,4.63,2.55,4.42,1.03,10.09-3.39,12.64-1.41.81-3,1.24-4.61,1.24-3.3,0-6.37-1.77-8.02-4.63-2.55-4.42-1.03-10.09,3.39-12.64,1.41-.81,3-1.24,4.61-1.24M302.99,819.91c-2.04,0-4.1.52-5.99,1.61-5.74,3.31-7.71,10.65-4.39,16.39,2.22,3.85,6.26,6,10.4,6,2.04,0,4.1-.52,5.99-1.61,5.74-3.31,7.71-10.65,4.39-16.39-2.22-3.85-6.26-6-10.4-6h0Z"/>
+    </g>
+    <path class="cls-42" d="M302.99,825.41c2.32,0,4.48,1.25,5.64,3.25,1.79,3.1.72,7.09-2.38,8.88-.99.57-2.11.87-3.24.87-2.32,0-4.48-1.25-5.64-3.25-1.79-3.1-.72-7.09,2.38-8.88.99-.57,2.11-.87,3.24-.87M302.99,819.91c-2.04,0-4.1.52-5.99,1.61-5.74,3.31-7.71,10.65-4.39,16.39,2.22,3.85,6.26,6,10.4,6,2.04,0,4.1-.52,5.99-1.61,5.74-3.31,7.71-10.65,4.39-16.39-2.22-3.85-6.26-6-10.4-6h0Z"/>
+  </g>
+  <g>
+    <g>
+      <image width="25" height="25" transform="translate(290.4 947.7)" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAAACXBIWXMAAAsSAAALEgHS3X78AAAClUlEQVRIiZ2WvW/TUBTFz7n32XE+QIi/g04s7ID4kPpvMLB0hRXYmCr+Cxi7IyaQkDoAkVAlGFARX4KmbWI7fm4bhvec2IqduL1SJvvdn847516HWFGfrl2fNT2zlwTJFUE8ENx99Y6r+tQ+XNUcAM4MkFxVJJcFcV8x6QomXcWDF29q+8l5AQBgBwLbJbKOIAuJLBBMDfHs0c3asxVIG8BpRORdwnYENiBsIMgCYmqI1AgePrmz1GMOaQMAANsjskhgQ8KGgqkHTI0gNcTEELef36/0kvMA8j5hu4I8JLLQKchKgFiJsRJ/VYDtzXnPJU+aaiaA7Qlsx3lhQ3oVzo/EEBMjOFTBB636L62vaSDII+9FSK9iAYhVcKzELyXOikNeTSslZ6Eze5EmDwiI1BCJEUyUOFDisyynuBXE9ggbuauypchOPSBW4kiJ71o/k2shJxFhu1wGBESigmRuNvGNF4Tkfaci6zhAFrjrSotEGeJQBV+0odX25mwlpIis7ZSGrgCoi+yxCv4oMVqxvRohM3WRzTpu6ArDp0Yw1UVkR0p8bPACALC1w0aI7Yv3ogTwfqQ+skc+suuqFnIa0iWqPBOB+OkmYiMYG2KkxF5NZFtB8j6RR1VAoSBR8V4Q+y1UAIBsDHcrb570nNlZh+6awuqWjc1iP+03RHZeWzusVWK7hI38TIQCa4r95GYiVhfZvZYq5pBCjR0sIpuF7ntRmJ3437EKfisxXtfZq6go2RjuMu8JbLQMSA2RKjFWwYESw3UqSoAKBABuvH5P6wHlNKVKTHxkf5wTsAQBgHsv3zIrffGKLTs2bst+XRXZGgDQ8G+lqKePb81GoeBfKPgZCoaB4kfdiYbmF6vtzVn5s9q2/gOA1iFiIggicgAAAABJRU5ErkJggg=="/>
+      <path class="vmap-ring-outer" d="M303.01,950.83h0c1.61,0,3.21.43,4.61,1.24,4.42,2.55,5.94,8.22,3.39,12.64-1.65,2.85-4.72,4.63-8.02,4.63-1.61,0-3.21-.43-4.61-1.24-4.42-2.55-5.94-8.22-3.39-12.64,1.65-2.85,4.72-4.63,8.02-4.63M303.01,948.08c-4.15,0-8.18,2.15-10.4,6-3.31,5.74-1.35,13.08,4.39,16.39,1.89,1.09,3.95,1.61,5.99,1.61,4.15,0,8.18-2.15,10.4-6,3.31-5.74,1.35-13.08-4.39-16.39-1.89-1.09-3.95-1.61-5.99-1.61h0Z"/>
+    </g>
+    <path class="cls-42" d="M303.01,953.58h0c1.13,0,2.25.3,3.24.87,3.1,1.79,4.17,5.78,2.38,8.88-1.16,2.01-3.32,3.25-5.64,3.25-1.13,0-2.25-.3-3.24-.87-3.1-1.79-4.17-5.78-2.38-8.88,1.16-2.01,3.32-3.25,5.64-3.25M303.01,948.08c-4.15,0-8.18,2.15-10.4,6-3.31,5.74-1.35,13.08,4.39,16.39,1.89,1.09,3.95,1.61,5.99,1.61,4.15,0,8.18-2.15,10.4-6,3.31-5.74,1.35-13.08-4.39-16.39-1.89-1.09-3.95-1.61-5.99-1.61h0Z"/>
+  </g>
+  <g>
+    <g>
+      <image width="25" height="25" transform="translate(502.4 883.7)" xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABkAAAAZCAYAAADE6YVjAAAACXBIWXMAAAsSAAALEgHS3X78AAAAoklEQVRIid3UOw6AIAwG4BZZPZqDJ3H2BMyexMGj+YouOihEEYgP2sF/gjbplw6AEEha1kuor9OqHEN9Z/Pu8LvYpfgWCEGnwlfAB5lLLMAFIQVgQ4JiuB2k2kKnVTnKOZkoDQAAkHMy0iMLBwJiYEB+tEnPgAgWpCNHtk+symhefdEw/l3mFHubfYszEhM6AFckBmQBbuQL5AD8yFPMM5w1Kwz5OegNBFViAAAAAElFTkSuQmCC"/>
+      <path class="vmap-ring-outer" d="M514.81,886.75c5.1,0,9.25,4.15,9.25,9.25s-4.15,9.25-9.25,9.25-9.25-4.15-9.25-9.25,4.15-9.25,9.25-9.25M514.81,884c-6.63,0-12,5.37-12,12s5.37,12,12,12,12-5.37,12-12-5.37-12-12-12h0Z"/>
+    </g>
+    <path class="cls-42" d="M514.81,889.5c3.58,0,6.5,2.92,6.5,6.5s-2.92,6.5-6.5,6.5-6.5-2.92-6.5-6.5,2.92-6.5,6.5-6.5M514.81,884c-6.63,0-12,5.37-12,12s5.37,12,12,12,12-5.37,12-12-5.37-12-12-12h0Z"/>
+  </g>
+  <g>
+    <rect class="cls-119" x="299" y="1012.17" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="1020.17" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-110" x="443.63" y="932.05" width="24" height="8" transform="translate(-406.98 353.22) rotate(-30)"/>
+    <rect class="cls-164" x="453.63" y="931.52" width="8" height="16" transform="translate(-408.45 354.68) rotate(-30)"/>
+  </g>
+  <g>
+    <rect class="cls-6" x="388.13" y="964.1" width="24" height="8" transform="translate(-430.44 329.76) rotate(-30)"/>
+    <rect class="cls-164" x="398.13" y="963.56" width="8" height="16" transform="translate(-431.91 331.23) rotate(-30)"/>
+  </g>
+  <text class="cls-102" transform="translate(114.95 831.91)"><tspan class="cls-37"><tspan class="cls-140" x="0" y="0">М</tspan><tspan class="cls-108" x="15.13" y="0">а</tspan><tspan class="cls-13" x="24.5" y="0">й</tspan><tspan class="cls-8" x="35.62" y="0">д</tspan><tspan class="cls-108" x="46.51" y="0">а</tspan><tspan class="cls-118" x="55.88" y="0">н </tspan><tspan class="cls-3" x="71.03" y="0">К</tspan><tspan class="cls-15" x="81.85" y="0">о</tspan><tspan class="cls-95" x="92.04" y="0">н</tspan><tspan class="cls-100" x="102.89" y="0">с</tspan><tspan class="cls-87" x="112.48" y="0">т</tspan><tspan class="cls-71" x="120.53" y="0">и</tspan><tspan class="cls-14" x="131.58" y="0">т</tspan><tspan class="cls-39" x="140.3" y="0">у</tspan><tspan class="cls-137" x="149.73" y="0">ц</tspan><tspan class="cls-11" x="160.8" y="0">і</tspan><tspan class="cls-82" x="165.43" y="0">ї</tspan></tspan><tspan class="cls-52"><tspan class="cls-80" x="16.21" y="18">I</tspan><tspan class="cls-33" x="21.24" y="18">с</tspan><tspan class="cls-30" x="30.82" y="18">т</tspan><tspan class="cls-57" x="38.94" y="18">о</tspan><tspan class="cls-121" x="49.1" y="18">р</tspan><tspan class="cls-15" x="60.02" y="18">и</tspan><tspan class="cls-77" x="71.11" y="18">ч</tspan><tspan class="cls-26" x="80.79" y="18">н</tspan><tspan class="cls-109" x="91.53" y="18">и</tspan><tspan class="cls-118" x="102.51" y="18">й м</tspan><tspan class="cls-151" x="130.67" y="18">у</tspan><tspan class="cls-113" x="140.22" y="18">з</tspan><tspan class="cls-88" x="148.92" y="18">е</tspan><tspan class="cls-118" x="158.82" y="18">й</tspan></tspan></text>
+  <text class="cls-102" transform="translate(222.91 900)"><tspan class="cls-130" x="0" y="0">Л</tspan><tspan class="cls-107" x="12.46" y="0">е</tspan><tspan class="cls-133" x="22.36" y="0">в</tspan><tspan class="cls-75" x="32.19" y="0">а</tspan><tspan class="cls-8" x="41.65" y="0">д</tspan><tspan class="cls-82" x="52.54" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(194.98 707.74)"><tspan class="cls-87" x="0" y="0">В</tspan><tspan class="cls-24" x="11.76" y="0">о</tspan><tspan class="cls-91" x="21.95" y="0">к</tspan><tspan class="cls-169" x="31.98" y="0">з</tspan><tspan class="cls-156" x="40.74" y="0">а</tspan><tspan class="cls-77" x="50.23" y="0">л</tspan><tspan class="cls-28" x="60.4" y="0">ь</tspan><tspan class="cls-141" x="69.61" y="0">н</tspan><tspan class="cls-82" x="80.47" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(170.12 643.66)"><tspan class="cls-131" x="0" y="0">Х</tspan><tspan class="cls-9" x="10.34" y="0">о</tspan><tspan class="cls-15" x="20.51" y="0">л</tspan><tspan class="cls-27" x="30.79" y="0">о</tspan><tspan class="cls-35" x="40.97" y="0">д</tspan><tspan class="cls-141" x="51.77" y="0">н</tspan><tspan class="cls-82" x="62.62" y="0">а </tspan><tspan class="cls-30" x="76.33" y="0">г</tspan><tspan class="cls-57" x="84.25" y="0">о</tspan><tspan class="cls-65" x="94.41" y="0">р</tspan><tspan class="cls-82" x="105.33" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(192.75 955.13)"><tspan class="cls-37"><tspan class="cls-94" x="0" y="0">С</tspan><tspan class="cls-27" x="11.23" y="0">п</tspan><tspan class="cls-145" x="21.97" y="0">о</tspan><tspan class="cls-30" x="32.13" y="0">р</tspan><tspan class="cls-106" x="43.08" y="0">т</tspan><tspan class="cls-77" x="51.14" y="0">и</tspan><tspan class="cls-153" x="62.11" y="0">в</tspan><tspan class="cls-121" x="71.84" y="0">на</tspan></tspan><tspan class="cls-164"><tspan class="cls-159" x="-51.91" y="18">М</tspan><tspan class="cls-22" x="-36.78" y="18">е</tspan><tspan class="cls-87" x="-26.79" y="18">т</tspan><tspan class="cls-36" x="-18.74" y="18">р</tspan><tspan class="cls-129" x="-7.76" y="18">о</tspan><tspan class="cls-93" x="2.47" y="18">б</tspan><tspan class="cls-38" x="12.64" y="18">у</tspan><tspan class="cls-101" x="21.55" y="18">д</tspan><tspan class="cls-67" x="32.25" y="18">і</tspan><tspan class="cls-9" x="36.71" y="18">в</tspan><tspan class="cls-26" x="46.44" y="18">н</tspan><tspan class="cls-109" x="57.19" y="18">и</tspan><tspan class="cls-53" x="68.16" y="18">к</tspan><tspan class="cls-67" x="77.89" y="18">і</tspan><tspan class="cls-82" x="82.35" y="18">в</tspan></tspan></text>
+  <g>
+    <rect class="cls-173" x="299" y="1076.26" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="1084.26" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-23" x="299" y="1140.34" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="1148.34" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-98" x="299" y="1204.43" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="1212.43" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-73" x="299" y="1268.52" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="1276.52" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-89" x="299" y="1332.6" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="1340.6" width="16" height="8"/>
+  </g>
+  <text class="cls-102" transform="translate(197.36 1028.17)"><tspan class="cls-106" x="0" y="0">З</tspan><tspan class="cls-108" x="10.12" y="0">а</tspan><tspan class="cls-95" x="19.49" y="0">в</tspan><tspan class="cls-27" x="29.25" y="0">о</tspan><tspan class="cls-128" x="39.43" y="0">д</tspan><tspan class="cls-29" x="50.14" y="0">с</tspan><tspan class="cls-28" x="59.29" y="0">ь</tspan><tspan class="cls-49" x="68.5" y="0">к</tspan><tspan class="cls-82" x="78.09" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(194.08 1092.26)"><tspan class="cls-104" x="0" y="0">Т</tspan><tspan class="cls-24" x="9.26" y="0">у</tspan><tspan class="cls-136" x="18.56" y="0">р</tspan><tspan class="cls-46" x="29.53" y="0">б</tspan><tspan class="cls-27" x="40.16" y="0">о</tspan><tspan class="cls-117" x="50.34" y="0">а</tspan><tspan class="cls-30" x="59.71" y="0">т</tspan><tspan class="cls-24" x="67.83" y="0">о</tspan><tspan class="cls-82" x="78.02" y="0">м</tspan></text>
+  <text class="cls-102" transform="translate(166.46 1156.34)"><tspan class="cls-132" x="0" y="0">П</tspan><tspan class="cls-156" x="12.82" y="0">а</tspan><tspan class="cls-65" x="22.3" y="0">л</tspan><tspan class="cls-114" x="32.59" y="0">а</tspan><tspan class="cls-82" x="41.96" y="0">ц </tspan><tspan class="cls-86" x="57.27" y="0">С</tspan><tspan class="cls-122" x="68.5" y="0">п</tspan><tspan class="cls-57" x="79.24" y="0">о</tspan><tspan class="cls-30" x="89.4" y="0">р</tspan><tspan class="cls-78" x="100.36" y="0">т</tspan><tspan class="cls-82" x="109.08" y="0">у</tspan></text>
+  <text class="cls-102" transform="translate(196.29 1220.43)"><tspan class="cls-137" x="0" y="0">А</tspan><tspan class="cls-141" x="12.24" y="0">р</tspan><tspan class="cls-172" x="23.16" y="0">м</tspan><tspan class="cls-5" x="35.77" y="0">i</tspan><tspan class="cls-24" x="40.13" y="0">йс</tspan><tspan class="cls-149" x="60.36" y="0">ь</tspan><tspan class="cls-49" x="69.57" y="0">к</tspan><tspan class="cls-82" x="79.16" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(206.31 1276.52)"><tspan class="cls-125" x="0" y="0">I</tspan><tspan class="cls-10" x="4.89" y="0">м</tspan><tspan class="cls-88" x="17.65" y="0">е</tspan><tspan class="cls-120" x="27.55" y="0">н</tspan><tspan class="cls-82" x="38.26" y="0">i </tspan><tspan class="cls-162" x="47.05" y="0">О</tspan><tspan class="cls-139" x="59.87" y="0">.</tspan><tspan class="cls-48" x="63.08" y="0">С</tspan><tspan class="cls-96" x="74.78" y="0">.</tspan><tspan class="cls-140" x="-40.83" y="16">М</tspan><tspan class="cls-97" x="-25.69" y="16">а</tspan><tspan class="cls-7" x="-16.28" y="16">с</tspan><tspan class="cls-168" x="-7.18" y="16">е</tspan><tspan class="cls-77" x="2.79" y="16">л</tspan><tspan class="cls-45" x="12.96" y="16">ь</tspan><tspan class="cls-115" x="22.4" y="16">с</tspan><tspan class="cls-149" x="31.55" y="16">ь</tspan><tspan class="cls-143" x="40.76" y="16">к</tspan><tspan class="cls-15" x="50.25" y="16">о</tspan><tspan class="cls-127" x="60.43" y="16">г</tspan><tspan class="cls-82" x="68.35" y="16">о</tspan></text>
+  <text class="cls-102" transform="translate(183.65 1340.6)"><tspan class="cls-161" x="0" y="0">Т</tspan><tspan class="cls-124" x="8.66" y="0">р</tspan><tspan class="cls-108" x="19.57" y="0">а</tspan><tspan class="cls-84" x="28.95" y="0">к</tspan><tspan class="cls-127" x="39.19" y="0">т</tspan><tspan class="cls-145" x="47.32" y="0">о</tspan><tspan class="cls-121" x="57.48" y="0">р</tspan><tspan class="cls-26" x="68.4" y="0">н</tspan><tspan class="cls-109" x="79.14" y="0">и</tspan><tspan class="cls-118" x="90.12" y="0">й</tspan><tspan class="cls-55" x="52.36" y="16">з</tspan><tspan class="cls-108" x="61.12" y="16">а</tspan><tspan class="cls-95" x="70.49" y="16">в</tspan><tspan class="cls-27" x="80.26" y="16">о</tspan><tspan class="cls-82" x="90.44" y="16">д</tspan></text>
+  <text class="cls-102" transform="translate(166.74 1412.69)"><tspan class="cls-56" x="0" y="0">І</tspan><tspan class="cls-129" x="4.84" y="0">н</tspan><tspan class="cls-33" x="15.72" y="0">д</tspan><tspan class="cls-19" x="26.92" y="0">у</tspan><tspan class="cls-100" x="35.96" y="0">с</tspan><tspan class="cls-87" x="45.55" y="0">т</tspan><tspan class="cls-152" x="53.6" y="0">рі</tspan><tspan class="cls-156" x="68.98" y="0">а</tspan><tspan class="cls-77" x="78.46" y="0">л</tspan><tspan class="cls-149" x="88.64" y="0">ь</tspan><tspan class="cls-121" x="97.85" y="0">на</tspan></text>
+  <g>
+    <rect class="cls-85" x="299" y="1396.69" width="8" height="12"/>
+    <rect class="cls-37" x="291" y="1404.69" width="24" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-20" x="299" y="755.83" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="763.83" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-81" x="299" y="691.74" width="8" height="24"/>
+    <rect class="cls-37" x="291" y="699.74" width="16" height="8"/>
+  </g>
+  <text class="cls-102" transform="translate(170.34 763.83)"><tspan class="cls-146" x="0" y="0">Ц</tspan><tspan class="cls-88" x="13.15" y="0">е</tspan><tspan class="cls-106" x="23.05" y="0">нт</tspan><tspan class="cls-65" x="41.93" y="0">р</tspan><tspan class="cls-156" x="52.84" y="0">а</tspan><tspan class="cls-77" x="62.32" y="0">л</tspan><tspan class="cls-28" x="72.5" y="0">ь</tspan><tspan class="cls-138" x="81.71" y="0">н</tspan><tspan class="cls-166" x="92.45" y="0">и</tspan><tspan class="cls-118" x="103.43" y="0">й</tspan><tspan class="cls-121" x="61.83" y="16">р</tspan><tspan class="cls-77" x="72.75" y="16">и</tspan><tspan class="cls-74" x="83.73" y="16">н</tspan><tspan class="cls-24" x="94.58" y="16">о</tspan><tspan class="cls-82" x="104.77" y="16">к</tspan></text>
+  <g>
+    <rect class="cls-90" x="299" y="639.66" width="8" height="12"/>
+    <rect class="cls-37" x="291" y="635.66" width="24" height="8"/>
+  </g>
+  <text class="cls-102" transform="translate(410.09 992.13)"><tspan class="cls-106" x="0" y="0">З</tspan><tspan class="cls-155" x="10.12" y="0">а</tspan><tspan class="cls-69" x="19.61" y="0">х</tspan><tspan class="cls-24" x="28.47" y="0">ис</tspan><tspan class="cls-26" x="48.7" y="0">н</tspan><tspan class="cls-77" x="59.45" y="0">и</tspan><tspan class="cls-53" x="70.42" y="0">к</tspan><tspan class="cls-66" x="80.15" y="0">і</tspan><tspan class="cls-118" x="84.61" y="0">в</tspan><tspan class="cls-157" x="0" y="16">У</tspan><tspan class="cls-27" x="10.42" y="16">к</tspan><tspan class="cls-65" x="20.16" y="16">р</tspan><tspan class="cls-34" x="31.07" y="16">а</tspan><tspan class="cls-101" x="40.38" y="16">ї</tspan><tspan class="cls-26" x="44.8" y="16">н</tspan><tspan class="cls-96" x="55.54" y="16">и</tspan></text>
+  <g>
+    <text class="cls-102" transform="translate(465.59 960.09)"><tspan class="cls-137" x="0" y="0">А</tspan><tspan class="cls-50" x="12.24" y="0">р</tspan><tspan class="cls-18" x="22.92" y="0">х</tspan><tspan class="cls-116" x="31.78" y="0">і</tspan><tspan class="cls-51" x="36.3" y="0">т</tspan><tspan class="cls-171" x="44.43" y="0">е</tspan><tspan class="cls-84" x="54.33" y="0">к</tspan><tspan class="cls-127" x="64.58" y="0">т</tspan><tspan class="cls-145" x="72.71" y="0">о</tspan><tspan class="cls-65" x="82.87" y="0">р</tspan><tspan class="cls-118" x="93.78" y="0">а </tspan><tspan class="cls-2" x="107.49" y="0">Б</tspan><tspan class="cls-171" x="119.14" y="0">е</tspan><tspan class="cls-143" x="129.05" y="0">к</tspan><tspan class="cls-160" x="138.53" y="0">е</tspan><tspan class="cls-30" x="148.52" y="0">т</tspan><tspan class="cls-24" x="156.64" y="0">о</tspan><tspan class="cls-133" x="166.83" y="0">в</tspan><tspan class="cls-82" x="176.65" y="0">а</tspan></text>
+    <text class="cls-62" transform="translate(465.59 960.09)"><tspan class="cls-137" x="0" y="0">А</tspan><tspan class="cls-50" x="12.24" y="0">р</tspan><tspan class="cls-18" x="22.92" y="0">х</tspan><tspan class="cls-116" x="31.78" y="0">і</tspan><tspan class="cls-51" x="36.3" y="0">т</tspan><tspan class="cls-171" x="44.43" y="0">е</tspan><tspan class="cls-84" x="54.33" y="0">к</tspan><tspan class="cls-127" x="64.58" y="0">т</tspan><tspan class="cls-145" x="72.71" y="0">о</tspan><tspan class="cls-65" x="82.87" y="0">р</tspan><tspan class="cls-118" x="93.78" y="0">а </tspan><tspan class="cls-2" x="107.49" y="0">Б</tspan><tspan class="cls-171" x="119.14" y="0">е</tspan><tspan class="cls-143" x="129.05" y="0">к</tspan><tspan class="cls-160" x="138.53" y="0">е</tspan><tspan class="cls-30" x="148.52" y="0">т</tspan><tspan class="cls-24" x="156.64" y="0">о</tspan><tspan class="cls-133" x="166.83" y="0">в</tspan><tspan class="cls-82" x="176.65" y="0">а</tspan></text>
+    <text class="cls-103" transform="translate(465.59 960.09)"><tspan class="cls-137" x="0" y="0">А</tspan><tspan class="cls-50" x="12.24" y="0">р</tspan><tspan class="cls-18" x="22.92" y="0">х</tspan><tspan class="cls-116" x="31.78" y="0">і</tspan><tspan class="cls-51" x="36.3" y="0">т</tspan><tspan class="cls-171" x="44.43" y="0">е</tspan><tspan class="cls-84" x="54.33" y="0">к</tspan><tspan class="cls-127" x="64.58" y="0">т</tspan><tspan class="cls-145" x="72.71" y="0">о</tspan><tspan class="cls-65" x="82.87" y="0">р</tspan><tspan class="cls-118" x="93.78" y="0">а </tspan><tspan class="cls-2" x="107.49" y="0">Б</tspan><tspan class="cls-171" x="119.14" y="0">е</tspan><tspan class="cls-143" x="129.05" y="0">к</tspan><tspan class="cls-160" x="138.53" y="0">е</tspan><tspan class="cls-30" x="148.52" y="0">т</tspan><tspan class="cls-24" x="156.64" y="0">о</tspan><tspan class="cls-133" x="166.83" y="0">в</tspan><tspan class="cls-82" x="176.65" y="0">а</tspan></text>
+  </g>
+  <text class="cls-102" transform="translate(535.02 892.84)"><tspan class="cls-164"><tspan class="cls-105" x="0" y="0">Д</tspan><tspan class="cls-88" x="12.84" y="0">ер</tspan><tspan class="cls-1" x="33.52" y="0">ж</tspan><tspan class="cls-126" x="47.39" y="0">п</tspan><tspan class="cls-11" x="58.02" y="0">р</tspan><tspan class="cls-15" x="69" y="0">о</tspan><tspan class="cls-82" x="79.19" y="0">м</tspan></tspan><tspan class="cls-52"><tspan class="cls-157" x="0" y="18">У</tspan><tspan class="cls-66" x="10.42" y="18">ні</tspan><tspan class="cls-21" x="25.63" y="18">в</tspan><tspan class="cls-88" x="35.43" y="18">е</tspan><tspan class="cls-11" x="45.34" y="18">р</tspan><tspan class="cls-115" x="56.32" y="18">с</tspan><tspan class="cls-71" x="65.47" y="18">и</tspan><tspan class="cls-51" x="76.52" y="18">т</tspan><tspan class="cls-160" x="84.66" y="18">е</tspan><tspan class="cls-82" x="94.64" y="18">т</tspan></tspan></text>
+  <g>
+    <rect class="cls-147" x="521" y="819.91" width="8" height="24"/>
+    <rect class="cls-164" x="521" y="827.91" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-70" x="521" y="1012.17" width="8" height="24"/>
+    <rect class="cls-52" x="521" y="1020.17" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-165" x="521" y="1076.26" width="8" height="24"/>
+    <rect class="cls-52" x="521" y="1084.26" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-47" x="521" y="1140.34" width="8" height="24"/>
+    <rect class="cls-52" x="521" y="1148.34" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-83" x="521" y="1204.43" width="8" height="24"/>
+    <rect class="cls-52" x="521" y="1212.43" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-44" x="521" y="1268.52" width="8" height="24"/>
+    <rect class="cls-52" x="521" y="1276.52" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-16" x="521" y="755.83" width="8" height="24"/>
+    <rect class="cls-164" x="521" y="763.83" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-12" x="521" y="691.74" width="8" height="24"/>
+    <rect class="cls-164" x="521" y="699.74" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-167" x="521" y="627.66" width="8" height="24"/>
+    <rect class="cls-164" x="521" y="635.66" width="16" height="8"/>
+  </g>
+  <g>
+    <rect class="cls-148" x="521" y="575.57" width="8" height="12"/>
+    <rect class="cls-164" x="513" y="571.57" width="24" height="8"/>
+  </g>
+  <text class="cls-102" transform="translate(543.5 835.91)"><tspan class="cls-166" x="0" y="0">Н</tspan><tspan class="cls-134" x="12.83" y="0">а</tspan><tspan class="cls-24" x="21.91" y="0">у</tspan><tspan class="cls-143" x="31.21" y="0">к</tspan><tspan class="cls-24" x="40.7" y="0">о</tspan><tspan class="cls-133" x="50.89" y="0">в</tspan><tspan class="cls-82" x="60.71" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(543.5 1028.17)"><tspan class="cls-4" x="0" y="0">Я</tspan><tspan class="cls-36" x="11.33" y="0">р</tspan><tspan class="cls-123" x="22.32" y="0">о</tspan><tspan class="cls-112" x="32.59" y="0">с</tspan><tspan class="cls-65" x="42.14" y="0">л</tspan><tspan class="cls-108" x="52.43" y="0">а</tspan><tspan class="cls-163" x="61.8" y="0">в</tspan><tspan class="cls-82" x="71.62" y="0">а </tspan><tspan class="cls-41" x="85.33" y="0">М</tspan><tspan class="cls-38" x="100.49" y="0">у</tspan><tspan class="cls-76" x="109.4" y="0">д</tspan><tspan class="cls-11" x="120.28" y="0">р</tspan><tspan class="cls-24" x="131.26" y="0">о</tspan><tspan class="cls-30" x="141.45" y="0">г</tspan><tspan class="cls-82" x="149.37" y="0">о</tspan></text>
+  <text class="cls-102" transform="translate(543.5 1092.26)"><tspan class="cls-99" x="0" y="0">К</tspan><tspan class="cls-54" x="11.32" y="0">и</tspan><tspan class="cls-101" x="22.33" y="0">ї</tspan><tspan class="cls-95" x="26.75" y="0">вс</tspan><tspan class="cls-149" x="45.67" y="0">ь</tspan><tspan class="cls-49" x="54.88" y="0">к</tspan><tspan class="cls-82" x="64.47" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(543.5 1148.34)"><tspan class="cls-137" x="0" y="0">А</tspan><tspan class="cls-49" x="12.24" y="0">к</tspan><tspan class="cls-51" x="21.82" y="0">а</tspan><tspan class="cls-142" x="31.28" y="0">д</tspan><tspan class="cls-88" x="41.99" y="0">е</tspan><tspan class="cls-66" x="51.9" y="0">мі</tspan><tspan class="cls-49" x="69" y="0">к</tspan><tspan class="cls-82" x="78.59" y="0">а</tspan><tspan class="cls-32" x="0" y="16">Б</tspan><tspan class="cls-108" x="11.62" y="16">а</tspan><tspan class="cls-65" x="20.99" y="16">ра</tspan><tspan class="cls-2" x="41.31" y="16">б</tspan><tspan class="cls-108" x="51.88" y="16">а</tspan><tspan class="cls-10" x="61.25" y="16">ш</tspan><tspan class="cls-24" x="76.39" y="16">о</tspan><tspan class="cls-163" x="86.58" y="16">в</tspan><tspan class="cls-82" x="96.4" y="16">а</tspan></text>
+  <text class="cls-102" transform="translate(543.5 1212.43)"><tspan class="cls-137" x="0" y="0">А</tspan><tspan class="cls-49" x="12.24" y="0">к</tspan><tspan class="cls-51" x="21.82" y="0">а</tspan><tspan class="cls-142" x="31.28" y="0">д</tspan><tspan class="cls-88" x="41.99" y="0">е</tspan><tspan class="cls-66" x="51.9" y="0">мі</tspan><tspan class="cls-49" x="69" y="0">к</tspan><tspan class="cls-82" x="78.59" y="0">а</tspan><tspan class="cls-166" x="0" y="16">П</tspan><tspan class="cls-108" x="12.82" y="16">а</tspan><tspan class="cls-150" x="22.19" y="16">в</tspan><tspan class="cls-15" x="32.15" y="16">ло</tspan><tspan class="cls-163" x="52.62" y="16">в</tspan><tspan class="cls-82" x="62.44" y="16">а</tspan></text>
+  <text class="cls-102" transform="translate(543.5 1284.52)"><tspan class="cls-133" x="0" y="0">С</tspan><tspan class="cls-14" x="11.45" y="0">т</tspan><tspan class="cls-38" x="20.17" y="0">у</tspan><tspan class="cls-128" x="29.08" y="0">д</tspan><tspan class="cls-107" x="39.79" y="0">е</tspan><tspan class="cls-87" x="49.69" y="0">н</tspan><tspan class="cls-127" x="60.51" y="0">т</tspan><tspan class="cls-115" x="68.64" y="0">с</tspan><tspan class="cls-149" x="77.79" y="0">ь</tspan><tspan class="cls-72" x="87" y="0">к</tspan><tspan class="cls-82" x="96.59" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(543.5 1348.6)"><tspan class="cls-45" x="0" y="0">С</tspan><tspan class="cls-156" x="11.55" y="0">а</tspan><tspan class="cls-43" x="21.03" y="0">л</tspan><tspan class="cls-9" x="31.29" y="0">т</tspan><tspan class="cls-66" x="39.34" y="0">і</tspan><tspan class="cls-31" x="43.79" y="0">вс</tspan><tspan class="cls-149" x="62.72" y="0">ь</tspan><tspan class="cls-72" x="71.92" y="0">к</tspan><tspan class="cls-82" x="81.51" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(543.5 771.83)"><tspan class="cls-2" x="0" y="0">Б</tspan><tspan class="cls-92" x="11.65" y="0">о</tspan><tspan class="cls-111" x="21.87" y="0">т</tspan><tspan class="cls-108" x="30.14" y="0">а</tspan><tspan class="cls-66" x="39.51" y="0">ні</tspan><tspan class="cls-77" x="54.72" y="0">ч</tspan><tspan class="cls-26" x="64.4" y="0">н</tspan><tspan class="cls-77" x="75.14" y="0">и</tspan><tspan class="cls-82" x="86.12" y="0">й </tspan><tspan class="cls-170" x="101.51" y="0">с</tspan><tspan class="cls-51" x="110.81" y="0">а</tspan><tspan class="cls-82" x="120.27" y="0">д</tspan></text>
+  <text class="cls-102" transform="translate(543.5 707.74)"><tspan class="cls-154" x="0" y="0">2</tspan><tspan class="cls-82" x="9.61" y="0">3 </tspan><tspan class="cls-99" x="23.08" y="0">С</tspan><tspan class="cls-88" x="34.38" y="0">е</tspan><tspan class="cls-121" x="44.28" y="0">р</tspan><tspan class="cls-25" x="55.2" y="0">п</tspan><tspan class="cls-24" x="65.84" y="0">н</tspan><tspan class="cls-118" x="76.68" y="0">я</tspan></text>
+  <text class="cls-102" transform="translate(543.5 643.66)"><tspan class="cls-135" x="0" y="0">О</tspan><tspan class="cls-15" x="13.15" y="0">л</tspan><tspan class="cls-88" x="23.44" y="0">е</tspan><tspan class="cls-143" x="33.34" y="0">к</tspan><tspan class="cls-68" x="42.83" y="0">с</tspan><tspan class="cls-11" x="51.92" y="0">і</tspan><tspan class="cls-101" x="56.55" y="0">ї</tspan><tspan class="cls-32" x="60.97" y="0">вс</tspan><tspan class="cls-149" x="79.89" y="0">ь</tspan><tspan class="cls-49" x="89.1" y="0">к</tspan><tspan class="cls-82" x="98.69" y="0">а</tspan></text>
+  <text class="cls-102" transform="translate(543.5 579.57)"><tspan class="cls-40" x="0" y="0">П</tspan><tspan class="cls-171" x="12.81" y="0">е</tspan><tspan class="cls-11" x="22.72" y="0">р</tspan><tspan class="cls-88" x="33.7" y="0">е</tspan><tspan class="cls-95" x="43.6" y="0">м</tspan><tspan class="cls-24" x="56.36" y="0">о</tspan><tspan class="cls-111" x="66.55" y="0">г</tspan><tspan class="cls-82" x="74.61" y="0">а</tspan></text>
+  <g>
+    <rect class="cls-144" x="521" y="1332.6" width="8" height="12"/>
+    <rect class="cls-52" x="513" y="1340.6" width="24" height="8"/>
+  </g>
+</svg>

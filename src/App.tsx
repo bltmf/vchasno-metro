@@ -276,7 +276,22 @@ export function App() {
                 </div>
               ))}
 
-            {activeTab === 'map' && <MapTab />}
+            {activeTab === 'map' && (
+              <MapTab
+                data={scheduleData}
+                dayType={dayType}
+                fromId={fromId}
+                toId={toId}
+                onPickFrom={(id) => {
+                  setFromId(id);
+                  setActiveTab('route');
+                }}
+                onPickTo={(id) => {
+                  setToId(id);
+                  setActiveTab('route');
+                }}
+              />
+            )}
 
             {activeTab === 'about' && (
               <AboutTab
