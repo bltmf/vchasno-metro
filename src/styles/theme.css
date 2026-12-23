@@ -1391,10 +1391,15 @@ input {
 }
 
 .vmap-idle-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   font-size: 11px;
+  line-height: 1.3;
   color: var(--text-muted);
   text-align: center;
-  padding: 2px 12px;
+  padding: 0 12px;
 }
 
 /* === Station Info Modal (Double-tap on map) === */
@@ -1408,14 +1413,14 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px
-    calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px
+    calc(12px + env(safe-area-inset-bottom, 0px));
 }
 
 .st-modal-sheet {
   width: 100%;
   max-width: 480px;
-  max-height: 86dvh;
+  max-height: 88dvh;
   border-radius: 26px;
   background: var(--bg-app);
   box-shadow: var(--glass-specular), 0 24px 64px rgba(0, 0, 0, 0.42);
@@ -1427,8 +1432,8 @@ input {
 .st-hero {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9.6;
-  max-height: 220px;
+  aspect-ratio: 16 / 9;
+  max-height: 192px;
   flex-shrink: 0;
   background: var(--glass-bg-inner);
   overflow: hidden;
@@ -1458,10 +1463,44 @@ input {
   background: linear-gradient(
     to top,
     rgba(18, 19, 23, 0.92) 0%,
-    rgba(18, 19, 23, 0.46) 44%,
-    rgba(18, 19, 23, 0.14) 100%
+    rgba(18, 19, 23, 0.44) 45%,
+    rgba(18, 19, 23, 0.16) 100%
   );
   pointer-events: none;
+}
+
+.st-hero-nav {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.st-nav-arrow {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(24, 25, 30, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, opacity 0.15s ease, background-color 0.14s ease;
+}
+
+.st-nav-arrow:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+
+.st-nav-arrow:not(:disabled):active {
+  transform: scale(0.9);
+  background: rgba(24, 25, 30, 0.78);
 }
 
 .st-close-btn {
@@ -1491,74 +1530,99 @@ input {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 14px;
+  bottom: 13px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .st-line-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
   align-self: flex-start;
-  padding: 3px 9px 3px 4px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: rgba(20, 21, 26, 0.56);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
-.st-line-num {
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .st-line-name {
   font-size: 11px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.st-hero-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .st-hero-name {
   margin: 0;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
   color: #ffffff;
+  min-width: 0;
+}
+
+.st-hero-pictogram {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: #ffffff;
+  fill: currentColor;
+  fill-rule: evenodd;
+  opacity: 0.95;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
 }
 
 .st-modal-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  padding: 14px 16px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  padding: 12px 14px 12px;
 }
 
-/* Transfer hub 2-station switcher */
-.st-hub-switch {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+.st-body-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+/* Segmented capsules (Transfer Hub switcher & Full Schedule direction switcher) */
+.st-seg-shell {
   padding: 4px;
   border-radius: 16px;
   background: var(--glass-bg-inner);
 }
 
+.st-seg-shell.compact {
+  padding: 3px;
+  border-radius: 13px;
+}
+
+.st-seg-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-radius: 12px;
+}
+
+.st-seg-shell.compact .st-seg-track {
+  border-radius: 10px;
+}
+
 .st-hub-tab {
   position: relative;
   z-index: 1;
+  background: transparent;
   padding: 8px 10px;
   border-radius: 12px;
   display: flex;
@@ -1594,7 +1658,7 @@ input {
 .st-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .st-sec-head {
@@ -1613,46 +1677,21 @@ input {
   color: var(--text-secondary);
 }
 
-.st-day-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border-radius: 11px;
-  background: var(--glass-bg-inner);
-}
-
-.st-day-btn {
-  position: relative;
-  z-index: 1;
-  padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-
-.st-day-btn.active {
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
 /* Nearest trains cards */
 .st-trains-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .st-train-card {
   background: var(--glass-bg);
   border-radius: 16px;
-  padding: 11px 13px;
+  padding: 10px 13px;
   box-shadow: var(--glass-specular), var(--glass-shadow);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .st-train-dir {
@@ -1679,7 +1718,7 @@ input {
 }
 
 .st-train-big-time {
-  font-size: 23px;
+  font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -1699,10 +1738,10 @@ input {
 }
 
 .st-time-chip {
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: 9px;
   background: var(--glass-bg-inner);
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
@@ -1723,11 +1762,11 @@ input {
 .st-transport-box {
   background: var(--glass-bg);
   border-radius: 16px;
-  padding: 11px 13px;
+  padding: 10px 13px;
   box-shadow: var(--glass-specular), var(--glass-shadow);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .st-transport-row {
@@ -1739,7 +1778,7 @@ input {
 .st-transport-kind {
   font-size: 11px;
   font-weight: 700;
-  width: 72px;
+  width: 70px;
   flex-shrink: 0;
   padding-top: 4px;
 }
@@ -1768,11 +1807,11 @@ input {
 }
 
 .st-route-chip {
-  min-width: 28px;
-  height: 24px;
+  min-width: 26px;
+  height: 23px;
   padding: 0 7px;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   display: inline-flex;
@@ -1800,30 +1839,32 @@ input {
   color: #96c8ef;
 }
 
-/* Bus terminals & Landmarks tiles */
-.st-info-list {
+/* Unified cards for Bus Terminals & Landmarks (bare icons, no nested pills) */
+.st-group-card {
+  background: var(--glass-bg);
+  border-radius: 16px;
+  padding: 4px 13px;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
   display: flex;
   flex-direction: column;
-  gap: 7px;
 }
 
-.st-info-tile,
-.st-landmark-tile {
-  background: var(--glass-bg);
-  border-radius: 15px;
-  padding: 10px 12px;
-  box-shadow: var(--glass-specular), var(--glass-shadow);
+.st-bare-row {
   display: flex;
   align-items: center;
   gap: 11px;
+  padding: 8px 0;
 }
 
-.st-info-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--glass-bg-inner);
+.st-bare-row + .st-bare-row {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.st-bare-icon {
+  width: 24px;
+  height: 24px;
   color: var(--text-primary);
+  opacity: 0.84;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1834,13 +1875,12 @@ input {
   fill: currentColor;
 }
 
-.st-landmark-art {
-  width: 52px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--glass-bg-inner);
-  padding: 5px 6px;
-  display: flex;
+.st-bare-landmark-icon {
+  width: 34px;
+  height: 24px;
+  color: var(--text-primary);
+  opacity: 0.82;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
@@ -1853,8 +1893,15 @@ input {
 }
 
 .st-landmark-svg path {
-  fill: var(--text-primary);
-  opacity: 0.78;
+  fill: currentColor;
+}
+
+.st-landmark-pic-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  fill: currentColor;
+  fill-rule: evenodd;
 }
 
 .st-info-label {
@@ -1864,13 +1911,18 @@ input {
   color: var(--text-primary);
 }
 
-/* Full station schedule accordion */
+/* Full station schedule — ONE unified expanding Liquid Glass card */
+.st-full-sched-card {
+  background: var(--glass-bg);
+  border-radius: 16px;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  overflow: hidden;
+}
+
 .st-full-sched-toggle {
   width: 100%;
+  background: transparent;
   padding: 12px 14px;
-  border-radius: 16px;
-  background: var(--glass-bg);
-  box-shadow: var(--glass-specular), var(--glass-shadow);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1889,26 +1941,21 @@ input {
   transform: rotate(180deg);
 }
 
-.st-full-sched-body {
-  padding-top: 8px;
+.st-full-sched-inner {
+  padding: 0 12px 12px;
+  border-top: 1px solid var(--divider-subtle);
+  padding-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.st-dir-switch {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--glass-bg-inner);
-}
-
 .st-dir-btn {
   position: relative;
   z-index: 1;
+  background: transparent;
   padding: 7px 8px;
-  border-radius: 9px;
+  border-radius: 10px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--text-secondary);
@@ -1916,6 +1963,7 @@ input {
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition: color 0.16s ease;
 }
 
 .st-dir-btn.active {
@@ -1924,26 +1972,22 @@ input {
 }
 
 .st-hour-table {
-  background: var(--glass-bg);
-  border-radius: 16px;
-  padding: 8px 11px;
-  box-shadow: var(--glass-specular), var(--glass-shadow);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .st-hour-row {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  padding: 2px 0;
+  gap: 8px;
+  padding: 1.5px 0;
 }
 
 .st-hour-col {
-  width: 24px;
+  width: 22px;
   flex-shrink: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
@@ -1952,17 +1996,17 @@ input {
 .st-min-col {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 3px 3px;
   flex: 1;
 }
 
 .st-min-val {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
-  padding: 1px 5px;
-  border-radius: 6px;
+  padding: 1px 3.5px;
+  border-radius: 5px;
 }
 
 .st-min-val.is-past {
@@ -1976,9 +2020,9 @@ input {
 }
 
 .st-copyright {
-  margin: 2px 2px 0;
-  font-size: 10.5px;
-  line-height: 1.45;
+  margin: 0 2px;
+  font-size: 10px;
+  line-height: 1.35;
   color: var(--text-muted);
   text-align: center;
 }

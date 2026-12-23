@@ -59,6 +59,7 @@ export function MapTab({ data, dayType }: MapTabProps) {
 
   // Double-tap station inspection + smooth map zoom target
   const [inspectedNode, setInspectedNode] = useState<MapNode | null>(null);
+  const [preferredStationId, setPreferredStationId] = useState<string | null>(null);
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
 
   const pendingTapRef = useRef<{ node: MapNode; timer: number } | null>(null);
@@ -236,12 +237,23 @@ export function MapTab({ data, dayType }: MapTabProps) {
     });
   };
 
-  const openStationInfo = (node: MapNode) => {
+  const openStationInfo = (node: MapNode, stationId?: string) => {
     hapticImpact('medium');
     const px = ((node.x - MAP_VIEWBOX.x) / MAP_VIEWBOX.w) * 100;
     const py = ((node.y - MAP_VIEWBOX.y) / MAP_VIEWBOX.h) * 100;
     setZoomOrigin({ x: px, y: py });
+    setPreferredStationId(stationId ?? node.stationIds[0] ?? null);
     setInspectedNode(node);
+  };
+
+  const handleNavigateStation = (stationId: string) => {
+    const targetNode = NODE_BY_STATION[stationId];
+    if (!targetNode) return;
+    const px = ((targetNode.x - MAP_VIEWBOX.x) / MAP_VIEWBOX.w) * 100;
+    const py = ((targetNode.y - MAP_VIEWBOX.y) / MAP_VIEWBOX.h) * 100;
+    setZoomOrigin({ x: px, y: py });
+    setPreferredStationId(stationId);
+    setInspectedNode(targetNode);
   };
 
   const handleTapNode = (node: MapNode) => {
@@ -516,7 +528,8 @@ export function MapTab({ data, dayType }: MapTabProps) {
           </div>
         ) : (
           <div className="vmap-idle-hint">
-            Торкніться 2 станцій для маршруту · подвійний тап — про станцію
+            <span>Торкніться двох станцій для побудови маршруту</span>
+            <span>Подвійний тап — інформація про станцію</span>
           </div>
         )}
       </div>
@@ -524,9 +537,13 @@ export function MapTab({ data, dayType }: MapTabProps) {
       {/* Double-tap Station Info Sheet */}
       <StationInfoModal
         node={inspectedNode}
+        preferredStationId={preferredStationId}
         data={data}
-        defaultDayType={dayType}
-        onClose={() => setInspectedNode(null)}
+        onNavigateStation={handleNavigateStation}
+        onClose={() => {
+          setInspectedNode(null);
+          setPreferredStationId(null);
+        }}
       />
     </div>
   );

@@ -5,9 +5,13 @@ export interface StationTerminal {
   type: 'bus' | 'rail';
 }
 
+export type LandmarkLucideIcon = 'university' | 'zoo' | 'park' | 'tree' | 'market';
+
 export interface StationLandmark {
   name: string;
   iconKey?: keyof typeof MAP_DECOR_ICONS;
+  pictogramId?: string;
+  lucideIcon?: LandmarkLucideIcon;
 }
 
 export interface StationMetadata {
@@ -21,9 +25,9 @@ export interface StationMetadata {
 const PHOTO_BASE = 'https://www.metro.kharkiv.ua/assets/cache_image/all-images/gallery/station';
 
 /**
- * Authentic station metadata:
- * - Tram & trolleybus routes extracted directly from Вестибюль.svg (v7.3)
- * - Bus terminals, suburban rail & landmarks from Вестибюль.svg
+ * Station metadata:
+ * - Tram & trolleybus routes from Вестибюль.svg (v7.3) with user corrections
+ * - Bus terminals, rail stations & landmarks
  * - Official station photos from https://www.metro.kharkiv.ua/stanczii/
  */
 export const STATION_INFO: Record<string, StationMetadata> = {
@@ -92,26 +96,20 @@ export const STATION_INFO: Record<string, StationMetadata> = {
   },
   maselskoho: {
     photoUrl: `${PHOTO_BASE}/kholodnohirsko-zavodska-line/11-imeni-o-s-maselskoho/imeni-o-s-maselskoho_550x360_6b9.jpg`,
-    trams: ['23'],
+    trams: [],
     trolleybuses: [],
   },
   'traktornyi-zavod': {
     photoUrl: `${PHOTO_BASE}/kholodnohirsko-zavodska-line/12-traktornyi-zavod/traktornyi-zavod_550x360_6b9.jpg`,
     trams: [],
     trolleybuses: [],
-    terminals: [
-      { name: 'Автостанція «Тракторний завод»', type: 'bus' },
-      { name: 'Залізнична станція «Лосєве»', type: 'rail' },
-    ],
+    terminals: [{ name: 'Автостанція «Тракторний завод»', type: 'bus' }],
   },
   industrialna: {
     photoUrl: `${PHOTO_BASE}/kholodnohirsko-zavodska-line/13-industrialna/industrialna_550x360_6b9.jpg`,
     trams: [],
     trolleybuses: ['7', '45', '46', '51', '53'],
-    terminals: [
-      { name: 'Автостанція «Індустріальна» (АС-6)', type: 'bus' },
-      { name: 'Платформа «Лосєве-2»', type: 'rail' },
-    ],
+    terminals: [{ name: 'Автостанція «Індустріальна» (АС-6)', type: 'bus' }],
   },
 
   // === 2. Салтівська лінія ===
@@ -119,13 +117,18 @@ export const STATION_INFO: Record<string, StationMetadata> = {
     photoUrl: `${PHOTO_BASE}/saltivska-line/21-istorychnyi-muzei/istorychnyi-muzei_550x360_6b9.jpg`,
     trams: ['5', '6', '30'],
     trolleybuses: ['11', '40', '55', '58'],
-    landmarks: [{ name: 'Будинок зі шпилем', iconKey: 'spireHouse' }],
+    landmarks: [{ name: 'Харківський історичний музей', pictogramId: 'istorychnyi-muzei' }],
   },
   universytet: {
     photoUrl: `${PHOTO_BASE}/saltivska-line/22-universytet/universytet_550x360_6b9.jpg`,
     trams: ['12'],
     trolleybuses: ['2', '18', '40', '55', '58'],
-    landmarks: [{ name: 'Дзеркальний струмінь', iconKey: 'mirrorStream' }],
+    landmarks: [
+      { name: 'Дзеркальний струмінь', iconKey: 'mirrorStream' },
+      { name: 'ХНУ імені В. Н. Каразіна', lucideIcon: 'university' },
+      { name: 'Сад імені Т. Г. Шевченка', lucideIcon: 'park' },
+      { name: 'Новорічна ялинка на станції', lucideIcon: 'tree' },
+    ],
   },
   'yaroslava-mudroho': {
     photoUrl: `${PHOTO_BASE}/saltivska-line/23-jaroslava-mudrogo/jaroslava-mudrogo_550x360_6b9.jpg`,
@@ -171,7 +174,10 @@ export const STATION_INFO: Record<string, StationMetadata> = {
     photoUrl: `${PHOTO_BASE}/oleksiivska-line/32-zakhysnykiv-ukrainy/zakhysnykiv-ukrainy_550x360_6b9.jpg`,
     trams: ['5', '6', '8', '27', '30'],
     trolleybuses: ['13', '20'],
-    landmarks: [{ name: 'Палац культури ХЕМЗ', iconKey: 'khemzPalace' }],
+    landmarks: [
+      { name: 'Палац культури ХЕМЗ', iconKey: 'khemzPalace' },
+      { name: 'Кінний ринок', lucideIcon: 'market' },
+    ],
   },
   'arkhitektora-beketova': {
     photoUrl: `${PHOTO_BASE}/oleksiivska-line/33-arkhitektora-beketova/arkhitektora-beketova_550x360_6b9.jpg`,
@@ -183,7 +189,11 @@ export const STATION_INFO: Record<string, StationMetadata> = {
     photoUrl: `${PHOTO_BASE}/oleksiivska-line/34-derzhprom/derzhprom_550x360_6b9.jpg`,
     trams: ['12'],
     trolleybuses: ['2', '18', '40', '55', '58'],
-    landmarks: [{ name: 'Дзеркальний струмінь', iconKey: 'mirrorStream' }],
+    landmarks: [
+      { name: 'Будівля Держпрому', pictogramId: 'derzhprom' },
+      { name: 'Харківський зоопарк', lucideIcon: 'zoo' },
+      { name: 'ХНУ імені В. Н. Каразіна', lucideIcon: 'university' },
+    ],
   },
   naukova: {
     photoUrl: `${PHOTO_BASE}/oleksiivska-line/35-naukova/naukova_550x360_6b9.jpg`,
@@ -194,11 +204,13 @@ export const STATION_INFO: Record<string, StationMetadata> = {
     photoUrl: `${PHOTO_BASE}/oleksiivska-line/36-botanichnyi-sad/botanichnyi-sad_550x360_6b9.jpg`,
     trams: [],
     trolleybuses: ['2', '18', '58'],
+    landmarks: [{ name: 'Парк «Саржин яр»', pictogramId: 'botanichnyi-sad' }],
   },
   '23-serpnia': {
     photoUrl: `${PHOTO_BASE}/oleksiivska-line/37-23-serpnia/23-serpnia_550x360_6b9.jpg`,
     trams: [],
     trolleybuses: ['2', '12', '18', '58'],
+    landmarks: [{ name: "Пам'ятник Воїну-визволителю", pictogramId: '23-serpnia' }],
   },
   oleksiivska: {
     photoUrl: `${PHOTO_BASE}/oleksiivska-line/38-oleksiivska/oleksiivska_550x360_6b9.jpg`,
