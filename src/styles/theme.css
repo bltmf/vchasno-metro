@@ -1094,26 +1094,20 @@ input {
   color: var(--text-primary);
 }
 
-/* === Vertical Interactive SVG Map === */
-.vmap-page {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.vmap-card {
-  padding: 12px 8px 14px;
+/* === Standalone Vertical Interactive SVG Map === */
+.vmap-standalone {
+  margin: -4px -8px 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .vmap-stage {
   position: relative;
   width: 100%;
-  max-width: 440px;
-  aspect-ratio: 662 / 900;
+  max-width: 496px;
+  aspect-ratio: 648 / 884;
 }
 
 .vmap-layer,
@@ -1131,41 +1125,44 @@ input {
   display: block;
 }
 
-/* Light theme vertical SVG styling */
+/* Light theme vertical SVG colors */
+[data-theme='light'] .vmap-svg .cls-102,
 [data-theme='light'] .vmap-svg .cls-103 {
   fill: #171d1c;
 }
 
 [data-theme='light'] .vmap-svg .cls-62 {
-  stroke: #fdfdf5;
+  stroke: #eeede0;
 }
 
-[data-theme='light'] .vmap-svg .cls-42 {
-  fill: #fdfdf5;
-}
-
-[data-theme='light'] .vmap-svg .vmap-ring-outer {
+[data-theme='light'] .vmap-hub-outer {
   fill: #171d1c;
 }
 
-/* Dark Anthracite theme vertical SVG styling */
+[data-theme='light'] .vmap-hub-gap {
+  fill: #eeede0;
+}
+
+/* Dark Anthracite theme vertical SVG colors */
+[data-theme='dark'] .vmap-svg .cls-102,
 [data-theme='dark'] .vmap-svg .cls-103 {
   fill: #f2f5f8;
 }
 
 [data-theme='dark'] .vmap-svg .cls-62 {
-  stroke: #28282d;
+  stroke: #1b1b1f;
 }
 
-[data-theme='dark'] .vmap-svg .cls-42 {
+/* Transfer circle in Dark theme: white outer ring + Anthracite inner ring */
+[data-theme='dark'] .vmap-hub-outer {
+  fill: #ffffff;
+}
+
+[data-theme='dark'] .vmap-hub-gap {
   fill: #28282d;
 }
 
-[data-theme='dark'] .vmap-svg .vmap-ring-outer {
-  fill: #f2f5f8;
-}
-
-/* Brighten transfer labels slightly on dark Anthracite for crisp legibility */
+/* Crisp transfer label accent colors in Dark theme */
 [data-theme='dark'] .vmap-svg .cls-52 {
   fill: #4eb4ec;
 }
@@ -1178,104 +1175,168 @@ input {
   fill: #29c278;
 }
 
+/* === Route Highlighting: Gray out everything outside the active route === */
+.vmap-svg .vmap-base-line,
+.vmap-svg .vmap-label,
+.vmap-svg .vmap-tick,
+.vmap-svg .vmap-hub {
+  transition: opacity 0.25s ease, stroke 0.25s ease;
+}
+
+[data-theme='light'] .vmap-stage.has-route .vmap-svg .vmap-base-line {
+  stroke: #c7c7bd !important;
+}
+
+[data-theme='dark'] .vmap-stage.has-route .vmap-svg .vmap-base-line {
+  stroke: #424449 !important;
+}
+
+.vmap-stage.has-route .vmap-svg .vmap-label {
+  opacity: 0.28;
+}
+
+.vmap-stage.has-route .vmap-svg .vmap-tick {
+  opacity: 0.34;
+}
+
+.vmap-stage.has-route .vmap-svg .vmap-tick rect {
+  filter: grayscale(1);
+}
+
+.vmap-stage.has-route .vmap-svg .vmap-hub {
+  opacity: 0.32;
+}
+
+.vmap-stage.has-route .vmap-svg .vmap-hub .vmap-hub-core {
+  filter: grayscale(1);
+}
+
+/* === Animated vivid route line drawing === */
+.vmap-route-stroke {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation-name: vmapDrawRoute;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-fill-mode: forwards;
+}
+
+@keyframes vmapDrawRoute {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.vmap-hub-pop {
+  animation: vmapFadePop 0.26s ease both;
+}
+
+.vmap-endpoint-pop {
+  animation: vmapFadePop 0.22s ease both;
+}
+
+@keyframes vmapFadePop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.vmap-endpoint-ring {
+  fill: none;
+  stroke-width: 3.6;
+}
+
+[data-theme='light'] .vmap-endpoint-ring.start {
+  stroke: #171d1c;
+}
+
+[data-theme='dark'] .vmap-endpoint-ring.start {
+  stroke: #ffffff;
+}
+
+.vmap-endpoint-ring.end {
+  stroke: #0d79af;
+}
+
+[data-theme='dark'] .vmap-endpoint-ring.end {
+  stroke: #c5d1dd;
+}
+
 .vmap-hotspot {
   cursor: pointer;
 }
 
-.vmap-marker {
-  transition: opacity 0.16s ease;
-}
-
-.vmap-marker.is-from {
-  fill: #0d79af;
-  fill-opacity: 0.92;
-}
-
-.vmap-marker.is-to {
-  fill: #00914d;
-  fill-opacity: 0.92;
-}
-
-.vmap-marker.is-selected {
-  fill: var(--text-primary);
-  fill-opacity: 0.22;
-}
-
-.vmap-marker-letter {
-  fill: #ffffff;
-  font-size: 16px;
-  font-weight: 700;
-  font-family: var(--font-sans);
-  pointer-events: none;
-}
-
-.vmap-hint {
-  font-size: 11.5px;
-  color: var(--text-muted);
-  text-align: center;
-  padding: 0 8px;
-}
-
-.vmap-dep-row {
-  background: var(--glass-bg-inner);
-  border-radius: 13px;
-  padding: 10px 12px;
+/* Compact floating Liquid Glass route summary bar */
+.vmap-route-bar {
+  width: calc(100% - 16px);
+  padding: 11px 14px;
+  border-radius: 18px;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
-.vmap-dep-dir {
+.vmap-route-bar-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.vmap-route-bar-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vmap-route-bar-sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.vmap-route-bar-actions {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
-.vmap-dep-times {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.vmap-dep-tag {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-  margin-right: 6px;
-}
-
-.vmap-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.vmap-action-btn {
-  height: 44px;
-  border-radius: 14px;
+.vmap-mini-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   background: var(--glass-bg-inner);
-  box-shadow: var(--glass-specular);
   color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  transition: transform 0.12s ease, background-color 0.15s ease;
+  cursor: pointer;
+  transition: transform 0.12s ease;
 }
 
-.vmap-action-btn.primary {
-  background: var(--glass-bg-active);
+.vmap-mini-btn:active {
+  transform: scale(0.9);
 }
 
-.vmap-action-btn:active {
-  transform: scale(0.96);
+.vmap-idle-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 2px 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vmap-route-stroke {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
