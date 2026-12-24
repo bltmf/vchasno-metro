@@ -461,22 +461,14 @@ export function MapTab({ data, dayType }: MapTabProps) {
               <linearGradient id="vmap-train-trail-grad" x1="0%" y1="50%" x2="100%" y2="50%">
                 <stop offset="0%" style={{ stopColor: 'var(--vmap-train-body)' }} stopOpacity="0" />
                 <stop
-                  offset="55%"
+                  offset="60%"
                   style={{ stopColor: 'var(--vmap-train-body)' }}
-                  stopOpacity="0.32"
+                  stopOpacity="0.16"
                 />
                 <stop
                   offset="100%"
                   style={{ stopColor: 'var(--vmap-train-body)' }}
-                  stopOpacity="0.78"
-                />
-              </linearGradient>
-              <linearGradient id="vmap-train-trail-halo" x1="0%" y1="50%" x2="100%" y2="50%">
-                <stop offset="0%" style={{ stopColor: 'var(--vmap-train-body)' }} stopOpacity="0" />
-                <stop
-                  offset="100%"
-                  style={{ stopColor: 'var(--vmap-train-body)' }}
-                  stopOpacity="0.36"
+                  stopOpacity="0.44"
                 />
               </linearGradient>
             </defs>
@@ -537,12 +529,12 @@ export function MapTab({ data, dayType }: MapTabProps) {
               </g>
             )}
 
-            {/* Live schedule-driven bullet-capsule trains with neon motion trail */}
+            {/* Live schedule-driven arrow trains with subtle rectangular neon motion trail */}
             {showTrains && liveTrains.length > 0 && (
               <g className="vmap-trains-layer" aria-hidden="true">
                 {liveTrains.map((tr) => {
                   const dimmed = Boolean(activeRouteLineIds && !activeRouteLineIds.has(tr.lineId));
-                  const trailLen = 28 * tr.speedFactor;
+                  const trailLen = 24 * tr.speedFactor;
                   return (
                     <g
                       key={tr.key}
@@ -550,40 +542,23 @@ export function MapTab({ data, dayType }: MapTabProps) {
                       className={`vmap-train ${tr.isDwelling ? 'is-dwell' : ''}`}
                       style={{ opacity: dimmed ? tr.opacity * 0.22 : tr.opacity }}
                     >
-                      {/* Light neon motion wake trailing behind while moving */}
+                      {/* Subtle rectangular neon trail fading smoothly behind the arrow while moving */}
                       {trailLen > 1.5 && (
-                        <g style={{ opacity: tr.speedFactor }}>
-                          <path
-                            d={`M -5.5,-4.8 L ${(-5.5 - trailLen * 1.15).toFixed(1)},-0.6 L ${(-5.5 - trailLen * 1.15).toFixed(1)},0.6 L -5.5,4.8 Z`}
-                            fill="url(#vmap-train-trail-halo)"
-                          />
-                          <path
-                            d={`M -5.2,-2.7 L ${(-5.2 - trailLen).toFixed(1)},-0.3 L ${(-5.2 - trailLen).toFixed(1)},0.3 L -5.2,2.7 Z`}
-                            fill="url(#vmap-train-trail-grad)"
-                          />
-                        </g>
+                        <rect
+                          x={(-5.6 - trailLen).toFixed(1)}
+                          y="-3.4"
+                          width={trailLen.toFixed(1)}
+                          height="6.8"
+                          rx="1.8"
+                          fill="url(#vmap-train-trail-grad)"
+                          style={{ opacity: tr.speedFactor }}
+                        />
                       )}
 
-                      {/* Soft vector neon glow halo matching bullet silhouette */}
-                      <path
-                        className="vmap-train-glow"
-                        d="M -4.6,-6.2 L 2.2,-6.2 C 5.0,-6.2 7.4,-4.4 11.4,-1.0 Q 12.6,0 11.4,1.0 C 7.4,4.4 5.0,6.2 2.2,6.2 L -4.6,6.2 A 6.2,6.2 0 0 1 -4.6,-6.2 Z"
-                      />
-                      <path
-                        className="vmap-train-glow-inner"
-                        d="M -4.4,-4.7 L 2.2,-4.7 C 4.5,-4.7 6.5,-3.3 10.0,-0.75 Q 10.9,0 10.0,0.75 C 6.5,3.3 4.5,4.7 2.2,4.7 L -4.4,4.7 A 4.7,4.7 0 0 1 -4.4,-4.7 Z"
-                      />
-
-                      {/* Aerodynamic pill with triangular pointed nose (~16.7 x 7, matching station tick scale) */}
+                      {/* Clean crisp arrow (~16 x 7.2, matching station tick proportions, no outer glow) */}
                       <path
                         className="vmap-train-body"
-                        d="M -4.2,-3.5 L 2.0,-3.5 C 3.9,-3.5 5.6,-2.35 8.6,-0.52 Q 9.4,0 8.6,0.52 C 5.6,2.35 3.9,3.5 2.0,3.5 L -4.2,3.5 A 3.5,3.5 0 0 1 -4.2,-3.5 Z"
-                      />
-
-                      {/* Subtle bright nose chevron highlight emphasizing direction */}
-                      <path
-                        className="vmap-train-nose"
-                        d="M 3.2,-1.7 L 6.6,0 L 3.2,1.7 L 4.4,0 Z"
+                        d="M -7.4,-3.6 L 1.6,-3.6 L 8.4,0 L 1.6,3.6 L -7.4,3.6 L -4.4,0 Z"
                       />
                     </g>
                   );
