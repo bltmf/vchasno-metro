@@ -133,7 +133,6 @@ export function App() {
     }
     return getSystemColorScheme();
   });
-  const [bufferMin, setBufferMin] = useState<number>(3);
   const [scheduleData, setScheduleData] = useState<ScheduleData | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState<boolean>(false);
 
@@ -150,11 +149,6 @@ export function App() {
         setThemeMode(resolved);
         storageSet('vchasno_theme', resolved);
       }
-    });
-
-    storageGet('vchasno_buffer').then((savedBuf) => {
-      const n = Number(savedBuf);
-      if (n === 0 || n === 3 || n === 5) setBufferMin(n);
     });
 
     storageGet('vchasno_plan_state').then((raw) => {
@@ -200,20 +194,6 @@ export function App() {
     setThemeMode(next);
     storageSet('vchasno_theme', next);
   };
-
-  const handleChangeBuffer = (val: number) => {
-    setBufferMin(val);
-    storageSet('vchasno_buffer', String(val));
-  };
-
-  const handleCycleBuffer = useCallback(() => {
-    setBufferMin((prev) => {
-      const opts = [0, 3, 5];
-      const next = opts[(opts.indexOf(prev) + 1) % opts.length];
-      storageSet('vchasno_buffer', String(next));
-      return next;
-    });
-  }, []);
 
   const cycleTheme = () => {
     hapticSelect();
@@ -287,8 +267,6 @@ export function App() {
                     timeMode={timeMode}
                     targetTime={targetTime}
                     onChangeTimeModeAndValue={handleChangeTimeModeAndValue}
-                    bufferMin={bufferMin}
-                    onCycleBuffer={handleCycleBuffer}
                     onKeyboardOpenChange={setKeyboardOpen}
                   />
                 ) : (
@@ -306,8 +284,6 @@ export function App() {
                 <AboutTab
                   themeMode={themeMode}
                   onChangeTheme={handleChangeTheme}
-                  bufferMin={bufferMin}
-                  onChangeBuffer={handleChangeBuffer}
                   updatedAt={scheduleData?.updatedAt}
                 />
               )}

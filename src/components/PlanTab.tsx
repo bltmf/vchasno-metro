@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
-import { ArrowUpDown, Share2, Sparkles } from 'lucide-react';
+import { ArrowUpDown, Bell, BellRing, Share2, Sparkles } from 'lucide-react';
 import type { DayType, ScheduleData, Station, TimeMode } from '../types';
 import { calculateTrips, formatMin } from '../lib/router';
 import { getTg, hapticImpact, hapticSelect } from '../lib/telegram';
 import { DateTimeBlock } from './DateTimeBlock';
 import { StationComboField } from './StationComboField';
+import { ReminderModal, type ActiveReminderSummary } from './ReminderModal';
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -36,8 +37,6 @@ interface PlanTabProps {
   timeMode: TimeMode;
   targetTime: string;
   onChangeTimeModeAndValue: (mode: TimeMode, time: string) => void;
-  bufferMin: number;
-  onCycleBuffer: () => void;
   onKeyboardOpenChange?: (open: boolean) => void;
 }
 
@@ -53,8 +52,6 @@ export function PlanTab({
   timeMode,
   targetTime,
   onChangeTimeModeAndValue,
-  bufferMin,
-  onCycleBuffer,
   onKeyboardOpenChange,
 }: PlanTabProps) {
   const [openField, setOpenField] = useState<'from' | 'to' | null>(null);
@@ -62,6 +59,8 @@ export function PlanTab({
   const [swipeDir, setSwipeDir] = useState<number>(0);
   const [swipeEpoch, setSwipeEpoch] = useState<number>(0);
   const [swapCount, setSwapCount] = useState<number>(0);
+  const [reminderOpen, setReminderOpen] = useState<boolean>(false);
+  const [activeReminder, setActiveReminder] = useState<ActiveReminderSummary | null>(null);
 
   const stationMap = useMemo(() => {
     const m = new Map<string, Station>();
@@ -73,8 +72,8 @@ export function PlanTab({
 
   const calc = useMemo(() => {
     if (!fromId || !toId || fromId === toId) return null;
-    return calculateTrips(data, dayType, fromId, toId, timeMode, targetTime, bufferMin);
-  }, [data, dayType, fromId, toId, timeMode, targetTime, bufferMin]);
+    return calculateTrips(data, dayType, fromId, toId, timeMode, targetTime, 0);
+  }, [data, dayType, fromId, toId, timeMode, targetTime]);
 
   const activeIdx =
     calc && selectedOffset !== null && calc.alternatives[selectedOffset]
@@ -119,12 +118,9 @@ export function PlanTab({
     hapticImpact('medium');
     const fromName = stationMap.get(fromId)?.name ?? '';
     const toName = stationMap.get(toId)?.name ?? '';
-    const enterWord = activeTrip.clampedTo22Close ? 'до' : 'о';
-    const text = `Вчасно · Метро Харків\n${fromName} → ${toName}\nУ вестибюль ${enterWord} ${formatMin(
-      activeTrip.enterLobbyMin
-    )} · Поїзд о ${formatMin(activeTrip.boardFirstTrainMin)} · На місці о ${formatMin(
-      activeTrip.exitSurfaceMin
-    )}`;
+    const text = `Вчасно · Метро Харків\n${fromName} → ${toName}\nПосадка о ${formatMin(
+      activeTrip.boardFirstTrainMin
+    )} · Прибуття о ${formatMin(activeTrip.exitSurfaceMin)} (${activeTrip.totalMinutes} хв)`;
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(
       'https://t.me/vchasno_khmetro_bot'
     )}&text=${encodeURIComponent(text)}`;
@@ -282,17 +278,13 @@ export function PlanTab({
                       <div className="hero-enter-label">
                         {activeTrip.clampedTo22Close
                           ? 'Зайти у вестибюль до'
-                          : bufferMin > 0
-                            ? 'Зайти у вестибюль'
-                            : 'Посадка у вагон'}
+                          : 'Посадка на платформі'}
                       </div>
                       <div className="hero-enter-time">{formatMin(activeTrip.enterLobbyMin)}</div>
                     </div>
 
                     <div style={{ textAlign: 'right' }}>
-                      <div className="hero-enter-label">
-                        {bufferMin > 0 ? 'Вихід на поверхню' : 'Прибуття'}
-                      </div>
+                      <div className="hero-enter-label">Прибуття</div>
                       <div className="hero-enter-time">{formatMin(activeTrip.exitSurfaceMin)}</div>
                     </div>
                   </div>
@@ -306,7 +298,7 @@ export function PlanTab({
                         {activeTrip.deltaFromTargetMin === 0
                           ? 'Точно в ціль'
                           : activeTrip.deltaFromTargetMin < 0
-                            ? `Запас ${Math.abs(activeTrip.deltaFromTargetMin)} хв`
+                            ? `Раніше на ${Math.abs(activeTrip.deltaFromTargetMin)} хв`
                             : `Пізніше на +${activeTrip.deltaFromTargetMin} хв`}
                       </span>
                     )}
@@ -391,15 +383,16 @@ export function PlanTab({
           <div className="result-footer">
             <button
               type="button"
-              className="chip-btn"
+              className={`chip-btn ${activeReminder ? 'active' : ''}`}
               onClick={() => {
                 hapticSelect();
-                onCycleBuffer();
-                setSwipeDir(0);
-                setSelectedOffset(null);
+                setReminderOpen(true);
               }}
             >
-              Запас на вхід: {bufferMin === 0 ? '0 хв' : `+${bufferMin} хв`}
+              {activeReminder ? <BellRing size={14} /> : <Bell size={14} />}
+              {activeReminder
+                ? `Нагадати за ${activeReminder.leadMin} хв`
+                : 'Нагадати'}
             </button>
 
             <button type="button" className="chip-btn" onClick={handleShare}>
@@ -409,6 +402,16 @@ export function PlanTab({
           </div>
         </div>
       ) : null}
+
+      <ReminderModal
+        open={reminderOpen}
+        onClose={() => setReminderOpen(false)}
+        selectedDate={selectedDate}
+        fromName={fromId ? stationMap.get(fromId)?.name ?? '' : ''}
+        toName={toId ? stationMap.get(toId)?.name ?? '' : ''}
+        trip={activeTrip}
+        onScheduled={(summary) => setActiveReminder(summary)}
+      />
     </div>
   );
 }

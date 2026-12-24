@@ -455,20 +455,6 @@ input {
   overflow: hidden;
 }
 
-.ios-wheel-band {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  top: 50%;
-  height: 44px;
-  transform: translateY(-50%);
-  border-radius: 13px;
-  background: var(--glass-bg-inner);
-  box-shadow: var(--glass-specular);
-  pointer-events: none;
-  z-index: 0;
-}
-
 .ios-wheel-columns {
   position: relative;
   z-index: 1;
@@ -477,50 +463,48 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(0, 0, 0, 0.45) 20%,
-    #000000 42%,
-    #000000 58%,
-    rgba(0, 0, 0, 0.45) 80%,
+    rgba(0, 0, 0, 0.45) 18%,
+    #000000 40%,
+    #000000 60%,
+    rgba(0, 0, 0, 0.45) 82%,
     transparent 100%
   );
   mask-image: linear-gradient(
     to bottom,
     transparent 0%,
-    rgba(0, 0, 0, 0.45) 20%,
-    #000000 42%,
-    #000000 58%,
-    rgba(0, 0, 0, 0.45) 80%,
+    rgba(0, 0, 0, 0.45) 18%,
+    #000000 40%,
+    #000000 60%,
+    rgba(0, 0, 0, 0.45) 82%,
     transparent 100%
   );
 }
 
-.ios-wheel-col {
-  width: 96px;
+.tg-wheel-col {
+  position: relative;
   height: 220px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scroll-snap-type: y mandatory;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-y: contain;
-  touch-action: pan-y;
-  scrollbar-width: none;
-  padding: 88px 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
 }
 
-.ios-wheel-col::-webkit-scrollbar {
-  display: none;
+.tg-wheel-col:active {
+  cursor: grabbing;
 }
 
-.ios-wheel-item {
-  width: 100%;
+.tg-wheel-item {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
   height: 44px;
-  scroll-snap-align: center;
-  scroll-snap-stop: normal;
-  background: transparent;
+  margin-top: -22px;
   color: var(--text-primary);
   font-size: 32px;
   font-weight: 700;
@@ -529,26 +513,9 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
-  user-select: none;
-  transition:
-    transform 0.14s ease,
-    opacity 0.14s ease;
-}
-
-.ios-wheel-item.is-center {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.ios-wheel-item.is-near {
-  opacity: 0.44;
-  transform: scale(0.82);
-}
-
-.ios-wheel-item.is-far {
-  opacity: 0.2;
-  transform: scale(0.68);
+  white-space: nowrap;
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
 .ios-wheel-colon {
@@ -592,6 +559,300 @@ input {
 .time-wheel-now-btn:active,
 .time-wheel-done-btn:active {
   transform: scale(0.96);
+}
+
+/* === Reminder Modal (Blurred Backdrop + Lead-Time Wheel + Double Reminder) === */
+.rem-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(15, 16, 20, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px
+    calc(14px + env(safe-area-inset-bottom, 0px));
+}
+
+.rem-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  border-radius: 26px;
+  background: var(--bg-app);
+  box-shadow: var(--glass-specular), 0 24px 64px rgba(0, 0, 0, 0.42);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rem-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rem-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rem-route-pill {
+  padding: 10px 13px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rem-route-names {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rem-route-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rem-lead-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rem-section-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding-left: 2px;
+}
+
+.rem-presets {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+
+.rem-preset-chip {
+  height: 32px;
+  border-radius: 10px;
+  background: var(--glass-bg-inner);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.rem-preset-chip.active {
+  background: var(--glass-bg-active);
+  color: var(--text-primary);
+  box-shadow: var(--glass-specular), 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.rem-preset-chip:active {
+  transform: scale(0.94);
+}
+
+.rem-wheel-wrap {
+  height: 168px;
+  border-radius: 18px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 18%,
+    #000000 40%,
+    #000000 60%,
+    rgba(0, 0, 0, 0.45) 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.45) 18%,
+    #000000 40%,
+    #000000 60%,
+    rgba(0, 0, 0, 0.45) 82%,
+    transparent 100%
+  );
+}
+
+.rem-wheel-wrap .tg-wheel-col {
+  height: 168px;
+}
+
+.rem-wheel-wrap .tg-wheel-item {
+  font-size: 26px;
+}
+
+.rem-double-row {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.12s ease;
+}
+
+.rem-double-row:active {
+  transform: scale(0.985);
+}
+
+.rem-checkbox {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: var(--glass-bg-inner);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, transform 0.14s var(--spring-ease);
+}
+
+.rem-checkbox.checked {
+  background: #0d79af;
+  transform: scale(1.04);
+}
+
+.rem-double-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rem-double-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rem-double-sub {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.rem-preview-box {
+  padding: 10px 13px;
+  border-radius: 15px;
+  background: var(--glass-bg-inner);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rem-preview-line {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rem-preview-line.is-main {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.rem-preview-time {
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+.rem-preview-desc {
+  line-height: 1.35;
+}
+
+.rem-warn {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--warn-text);
+}
+
+.rem-status {
+  padding: 10px 12px;
+  border-radius: 13px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.rem-status-ok {
+  background: rgba(0, 145, 77, 0.16);
+  color: var(--vmap-green-text);
+}
+
+.rem-status-info {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+
+.rem-status-err {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.rem-submit-btn {
+  width: 100%;
+  height: 46px;
+  border-radius: 15px;
+  background: #0d79af;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(13, 121, 175, 0.32);
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.rem-submit-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+  box-shadow: none;
+}
+
+.rem-submit-btn:not(:disabled):active {
+  transform: scale(0.97);
 }
 
 /* Station 2-step unified expandable glass card */

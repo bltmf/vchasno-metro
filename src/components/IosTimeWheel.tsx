@@ -1,5 +1,292 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { hapticSelect } from '../lib/telegram';
+
+export interface KineticWheelColumnProps {
+  /** Number of discrete values (0..count-1), or custom labels length */
+  count: number;
+  /** Value index (0..count-1) */
+  value: number;
+  /** Infinite wrap-around (true for hours/minutes, false for bounded lead-time) */
+  loop?: boolean;
+  /** Optional custom formatter for index -> display string */
+  formatItem?: (index: number) => string;
+  isOpen: boolean;
+  ariaLabel: string;
+  width?: number;
+  onValueTick?: (val: number) => void;
+  onSettled: (val: number) => void;
+}
+
+const ITEM_H = 44; // px per row (5 visible slots = 220px)
+const VISIBLE_OFFSETS = [-3, -2, -1, 0, 1, 2, 3];
+
+function mod(n: number, m: number): number {
+  return ((n % m) + m) % m;
+}
+
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+export function KineticWheelColumn({
+  count,
+  value,
+  loop = true,
+  formatItem,
+  isOpen,
+  ariaLabel,
+  width = 92,
+  onValueTick,
+  onSettled,
+}: KineticWheelColumnProps) {
+  // Unwrapped continuous floating-point index position
+  const posRef = useRef<number>(value);
+  const [renderPos, setRenderPos] = useState<number>(value);
+
+  const rafRef = useRef<number>(0);
+  const lastIntRef = useRef<number>(value);
+  const draggingRef = useRef<boolean>(false);
+  const pointerIdRef = useRef<number | null>(null);
+  const startYRef = useRef<number>(0);
+  const lastYRef = useRef<number>(0);
+  const movedDistRef = useRef<number>(0);
+  const samplesRef = useRef<Array<{ y: number; t: number }>>([]);
+  const wheelTimerRef = useRef<number | null>(null);
+
+  const normalizeVal = useCallback(
+    (idx: number) => (loop ? mod(idx, count) : clamp(idx, 0, count - 1)),
+    [loop, count]
+  );
+
+  const cancelAnim = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+  }, []);
+
+  const applyPos = useCallback(
+    (nextPos: number, triggerHaptic: boolean) => {
+      const bounded = loop ? nextPos : clamp(nextPos, -0.35, count - 1 + 0.35);
+      posRef.current = bounded;
+      setRenderPos(bounded);
+
+      const snappedVal = normalizeVal(Math.round(bounded));
+      if (snappedVal !== lastIntRef.current) {
+        lastIntRef.current = snappedVal;
+        if (triggerHaptic) {
+          hapticSelect();
+          onValueTick?.(snappedVal);
+        }
+      }
+    },
+    [loop, count, normalizeVal, onValueTick]
+  );
+
+  const animateToTarget = useCallback(
+    (targetPos: number, durationMs: number, emitSettled: boolean, triggerTicks: boolean) => {
+      cancelAnim();
+      const clampedTarget = loop ? targetPos : clamp(targetPos, 0, count - 1);
+      const startPos = posRef.current;
+      const dist = clampedTarget - startPos;
+      if (Math.abs(dist) < 0.002) {
+        applyPos(clampedTarget, false);
+        const finalVal = normalizeVal(Math.round(clampedTarget));
+        lastIntRef.current = finalVal;
+        if (emitSettled) onSettled(finalVal);
+        return;
+      }
+
+      const t0 = performance.now();
+      const dur = Math.max(140, durationMs);
+
+      // Quartic ease-out closely mirrors Telegram's crisp high-inertia deceleration curve
+      const tick = (now: number) => {
+        const p = clamp((now - t0) / dur, 0, 1);
+        const eased = 1 - Math.pow(1 - p, 4);
+        applyPos(startPos + dist * eased, triggerTicks);
+
+        if (p < 1) {
+          rafRef.current = requestAnimationFrame(tick);
+        } else {
+          rafRef.current = 0;
+          const finalVal = normalizeVal(Math.round(clampedTarget));
+          // Rebase unwrapped pos cleanly to [0..count-1] when stopped
+          posRef.current = finalVal;
+          lastIntRef.current = finalVal;
+          setRenderPos(finalVal);
+          if (emitSettled) onSettled(finalVal);
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(tick);
+    },
+    [cancelAnim, loop, count, applyPos, normalizeVal, onSettled]
+  );
+
+  // Instant snap when opened
+  useEffect(() => {
+    if (!isOpen) return;
+    cancelAnim();
+    posRef.current = value;
+    lastIntRef.current = value;
+    setRenderPos(value);
+  }, [isOpen, cancelAnim]);
+
+  // Smooth roll when value changes externally (e.g. "Зараз" button or quick preset chip)
+  useEffect(() => {
+    if (!isOpen || draggingRef.current) return;
+    const currentMod = normalizeVal(Math.round(posRef.current));
+    if (value === currentMod) return;
+
+    let delta = value - currentMod;
+    if (loop) {
+      if (delta > count / 2) delta -= count;
+      if (delta < -count / 2) delta += count;
+    }
+    animateToTarget(posRef.current + delta, Math.min(480, 220 + Math.abs(delta) * 18), false, false);
+  }, [value, isOpen, loop, count, normalizeVal, animateToTarget]);
+
+  useEffect(() => {
+    return () => {
+      cancelAnim();
+      if (wheelTimerRef.current) window.clearTimeout(wheelTimerRef.current);
+    };
+  }, [cancelAnim]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    cancelAnim();
+    draggingRef.current = true;
+    pointerIdRef.current = e.pointerId;
+    startYRef.current = e.clientY;
+    lastYRef.current = e.clientY;
+    movedDistRef.current = 0;
+    samplesRef.current = [{ y: e.clientY, t: performance.now() }];
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current || pointerIdRef.current !== e.pointerId) return;
+    const now = performance.now();
+    const dy = e.clientY - lastYRef.current;
+    lastYRef.current = e.clientY;
+    movedDistRef.current += Math.abs(dy);
+
+    // 1:1 finger tracking (dragging down decreases index, dragging up increases index)
+    applyPos(posRef.current - dy / ITEM_H, true);
+
+    const samples = samplesRef.current;
+    samples.push({ y: e.clientY, t: now });
+    // Retain recent 95ms velocity window
+    while (samples.length > 2 && now - samples[0].t > 95) {
+      samples.shift();
+    }
+  };
+
+  const finishDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current || pointerIdRef.current !== e.pointerId) return;
+    draggingRef.current = false;
+    pointerIdRef.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+
+    // Tap on a visible upper/lower row -> smoothly glide directly to it
+    if (movedDistRef.current < 6) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const relY = e.clientY - (rect.top + rect.height / 2);
+      const offsetRows = Math.round(relY / ITEM_H);
+      if (offsetRows !== 0 && Math.abs(offsetRows) <= 2) {
+        const target = Math.round(posRef.current) + offsetRows;
+        animateToTarget(target, 260, true, true);
+      } else {
+        animateToTarget(Math.round(posRef.current), 180, true, false);
+      }
+      return;
+    }
+
+    // High-inertia Telegram-style fling projection
+    const samples = samplesRef.current;
+    let velItemsPerMs = 0;
+    if (samples.length >= 2) {
+      const oldest = samples[0];
+      const newest = samples[samples.length - 1];
+      const dt = Math.max(8, newest.t - oldest.t);
+      const dy = newest.y - oldest.y;
+      velItemsPerMs = -(dy / ITEM_H) / dt; // items per ms
+    }
+
+    const absVel = Math.abs(velItemsPerMs);
+    if (absVel < 0.004) {
+      animateToTarget(Math.round(posRef.current), 200, true, true);
+      return;
+    }
+
+    // Generous Telegram-like momentum: quick flick smoothly coasts 15-35 slots with crisp ticks
+    const inertiaFactor = absVel > 0.03 ? 460 : 340;
+    const rawThrow = velItemsPerMs * inertiaFactor;
+    const clampedThrow = clamp(rawThrow, -36, 36);
+    const target = Math.round(posRef.current + clampedThrow);
+    const travel = Math.abs(target - posRef.current);
+    const duration = clamp(320 + travel * 38, 320, 1250);
+
+    animateToTarget(target, duration, true, true);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const step = e.deltaY > 0 ? 1 : -1;
+    const next = Math.round(posRef.current) + step;
+    animateToTarget(next, 180, false, true);
+    if (wheelTimerRef.current) window.clearTimeout(wheelTimerRef.current);
+    wheelTimerRef.current = window.setTimeout(() => {
+      onSettled(normalizeVal(Math.round(posRef.current)));
+    }, 180);
+  };
+
+  const centerFloor = Math.round(renderPos);
+  const labelFor = (idx: number) =>
+    formatItem ? formatItem(idx) : String(idx).padStart(2, '0');
+
+  return (
+    <div
+      className="tg-wheel-col"
+      style={{ width }}
+      role="listbox"
+      aria-label={ariaLabel}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      onWheel={handleWheel}
+    >
+      {VISIBLE_OFFSETS.map((off) => {
+        const rawIdx = centerFloor + off;
+        if (!loop && (rawIdx < 0 || rawIdx >= count)) return null;
+        const val = normalizeVal(rawIdx);
+        const delta = rawIdx - renderPos; // fractional distance from center
+        const absD = Math.abs(delta);
+        const opacity = clamp(1 - absD * 0.42, 0.1, 1);
+        const scale = clamp(1 - absD * 0.135, 0.66, 1);
+        const translateY = delta * ITEM_H;
+
+        return (
+          <div
+            key={rawIdx}
+            className="tg-wheel-item"
+            style={{
+              opacity,
+              transform: `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(3)})`,
+            }}
+          >
+            {labelFor(val)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 interface IosTimeWheelProps {
   hour: number; // 0..23
@@ -7,190 +294,6 @@ interface IosTimeWheelProps {
   isOpen: boolean;
   onLiveChange: (hour: number, minute: number) => void;
   onCommit: (hour: number, minute: number) => void;
-}
-
-const ITEM_H = 44; // px per drum row (5 visible rows = 220px)
-const HOUR_CYCLES = 5; // 5 * 24 = 120 rows, center cycle = 2
-const MIN_CYCLES = 3; // 3 * 60 = 180 rows, center cycle = 1
-
-function mod(n: number, m: number): number {
-  return ((n % m) + m) % m;
-}
-
-interface WheelColumnProps {
-  count: number; // 24 or 60
-  cycles: number;
-  value: number;
-  isOpen: boolean;
-  ariaLabel: string;
-  onValueTick: (val: number) => void;
-  onSettled: (val: number) => void;
-}
-
-function WheelColumn({
-  count,
-  cycles,
-  value,
-  isOpen,
-  ariaLabel,
-  onValueTick,
-  onSettled,
-}: WheelColumnProps) {
-  const scrollerRef = useRef<HTMLDivElement | null>(null);
-  const settleTimerRef = useRef<number | null>(null);
-  const isProgrammaticRef = useRef<boolean>(false);
-  const lastValRef = useRef<number>(value);
-  const centerCycle = Math.floor(cycles / 2);
-
-  // Active row index in the full repeated list (for crisp visual highlight)
-  const [activeIdx, setActiveIdx] = useState<number>(centerCycle * count + value);
-
-  const items = useMemo(() => {
-    const arr: number[] = [];
-    for (let c = 0; c < cycles; c++) {
-      for (let v = 0; v < count; v++) arr.push(v);
-    }
-    return arr;
-  }, [count, cycles]);
-
-  const jumpToCenterCycle = useCallback(
-    (val: number, smooth: boolean) => {
-      const el = scrollerRef.current;
-      if (!el) return;
-      const targetIdx = centerCycle * count + val;
-      const targetTop = targetIdx * ITEM_H;
-      if (Math.abs(el.scrollTop - targetTop) < 1) {
-        setActiveIdx(targetIdx);
-        return;
-      }
-      isProgrammaticRef.current = true;
-      setActiveIdx(targetIdx);
-      if (smooth) {
-        el.scrollTo({ top: targetTop, behavior: 'smooth' });
-      } else {
-        el.scrollTop = targetTop;
-      }
-      window.setTimeout(
-        () => {
-          isProgrammaticRef.current = false;
-        },
-        smooth ? 340 : 60
-      );
-    },
-    [centerCycle, count]
-  );
-
-  // Snap instantaneously to current value whenever drawer opens
-  useEffect(() => {
-    if (!isOpen) return;
-    lastValRef.current = value;
-    const raf = requestAnimationFrame(() => jumpToCenterCycle(value, false));
-    return () => cancelAnimationFrame(raf);
-  }, [isOpen, jumpToCenterCycle]);
-
-  // Smoothly roll to externally updated value (e.g. "Зараз" button or switching mode)
-  useEffect(() => {
-    if (!isOpen) return;
-    if (value !== lastValRef.current) {
-      lastValRef.current = value;
-      jumpToCenterCycle(value, true);
-    }
-  }, [value, isOpen, jumpToCenterCycle]);
-
-  useEffect(() => {
-    return () => {
-      if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
-    };
-  }, []);
-
-  const handleScroll = () => {
-    const el = scrollerRef.current;
-    if (!el) return;
-
-    const rawIdx = Math.round(el.scrollTop / ITEM_H);
-    const clampedIdx = Math.max(0, Math.min(items.length - 1, rawIdx));
-    const val = mod(clampedIdx, count);
-
-    setActiveIdx(clampedIdx);
-
-    if (val !== lastValRef.current) {
-      lastValRef.current = val;
-      if (!isProgrammaticRef.current) {
-        hapticSelect();
-        onValueTick(val);
-      }
-    }
-
-    if (settleTimerRef.current) window.clearTimeout(settleTimerRef.current);
-    settleTimerRef.current = window.setTimeout(() => {
-      const currentEl = scrollerRef.current;
-      if (!currentEl) return;
-      const finalIdx = Math.max(
-        0,
-        Math.min(items.length - 1, Math.round(currentEl.scrollTop / ITEM_H))
-      );
-      const finalVal = mod(finalIdx, count);
-      const cycle = Math.floor(finalIdx / count);
-
-      // Silently recenter into the middle cycle when user scrolled near either end
-      if (cycle !== centerCycle) {
-        const recenteredIdx = centerCycle * count + finalVal;
-        isProgrammaticRef.current = true;
-        currentEl.scrollTop = recenteredIdx * ITEM_H;
-        setActiveIdx(recenteredIdx);
-        window.setTimeout(() => {
-          isProgrammaticRef.current = false;
-        }, 40);
-      }
-
-      lastValRef.current = finalVal;
-      onSettled(finalVal);
-    }, 130);
-  };
-
-  const handleTapRow = (idx: number) => {
-    const el = scrollerRef.current;
-    if (!el) return;
-    const val = mod(idx, count);
-    if (val !== lastValRef.current) {
-      hapticSelect();
-      lastValRef.current = val;
-      onValueTick(val);
-    }
-    el.scrollTo({ top: idx * ITEM_H, behavior: 'smooth' });
-  };
-
-  return (
-    <div
-      ref={scrollerRef}
-      className="ios-wheel-col"
-      role="listbox"
-      aria-label={ariaLabel}
-      onScroll={handleScroll}
-    >
-      {items.map((v, idx) => {
-        const dist = Math.abs(idx - activeIdx);
-        const cls =
-          dist === 0
-            ? 'ios-wheel-item is-center'
-            : dist === 1
-              ? 'ios-wheel-item is-near'
-              : 'ios-wheel-item is-far';
-        return (
-          <button
-            key={idx}
-            type="button"
-            tabIndex={dist === 0 ? 0 : -1}
-            aria-selected={dist === 0}
-            className={cls}
-            onClick={() => handleTapRow(idx)}
-          >
-            {String(v).padStart(2, '0')}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 export function IosTimeWheel({
@@ -210,14 +313,11 @@ export function IosTimeWheel({
 
   return (
     <div className="ios-wheel-stage">
-      {/* Centered Liquid Glass selection band */}
-      <div className="ios-wheel-band" aria-hidden="true" />
-
       <div className="ios-wheel-columns">
-        <WheelColumn
+        <KineticWheelColumn
           count={24}
-          cycles={HOUR_CYCLES}
           value={hour}
+          loop
           isOpen={isOpen}
           ariaLabel="Години"
           onValueTick={(h) => {
@@ -234,10 +334,10 @@ export function IosTimeWheel({
           :
         </span>
 
-        <WheelColumn
+        <KineticWheelColumn
           count={60}
-          cycles={MIN_CYCLES}
           value={minute}
+          loop
           isOpen={isOpen}
           ariaLabel="Хвилини"
           onValueTick={(m) => {

@@ -16,8 +16,6 @@ import { ShowcaseLightbox, type LightboxItem } from './ShowcaseLightbox';
 interface AboutTabProps {
   themeMode: ThemeMode;
   onChangeTheme: (mode: ThemeMode) => void;
-  bufferMin: number;
-  onChangeBuffer: (val: number) => void;
   updatedAt?: string;
 }
 
@@ -26,12 +24,6 @@ const BASE = `${import.meta.env.BASE_URL}showcase/`;
 const THEME_OPTIONS = [
   { id: 'light', label: 'Світла', Icon: Sun },
   { id: 'dark', label: 'Темна', Icon: Moon },
-] as const;
-
-const BUFFER_OPTIONS = [
-  { val: 0, label: '0 хв (перон)' },
-  { val: 3, label: '+3 хв' },
-  { val: 5, label: '+5 хв' },
 ] as const;
 
 // Exact normalized vector morph vertices from bltmf/kharkiv-metro
@@ -285,8 +277,6 @@ function buildSmoothPath(pts: number[][]): string {
 export function AboutTab({
   themeMode,
   onChangeTheme,
-  bufferMin,
-  onChangeBuffer,
   updatedAt,
 }: AboutTabProps) {
   const [morphVal, setMorphVal] = useState<number>(0); // 0..100
@@ -417,10 +407,6 @@ export function AboutTab({
   const themeIdx = Math.max(
     0,
     THEME_OPTIONS.findIndex((t) => t.id === themeMode)
-  );
-  const bufferIdx = Math.max(
-    0,
-    BUFFER_OPTIONS.findIndex((b) => b.val === bufferMin)
   );
 
   const activeCar = CAR_CHAPTERS[carStep];
@@ -1060,34 +1046,6 @@ export function AboutTab({
                 >
                   <Icon size={14} />
                   {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div className="sc-setting-label">Запас часу на вестибюль та ескалатор</div>
-          <div className="pill-toggle-wrap">
-            <div className="pill-toggle">
-              <span
-                className="seg-lens"
-                style={{
-                  width: '33.3333%',
-                  transform: `translate3d(${bufferIdx * 100}%, 0, 0)`,
-                }}
-              />
-              {BUFFER_OPTIONS.map((opt) => (
-                <button
-                  key={opt.val}
-                  type="button"
-                  className={bufferMin === opt.val ? 'active' : ''}
-                  onClick={() => {
-                    hapticSelect();
-                    onChangeBuffer(opt.val);
-                  }}
-                >
-                  {opt.label}
                 </button>
               ))}
             </div>

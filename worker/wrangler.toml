@@ -1,0 +1,11 @@
+name = "vchasno-reminders"
+main = "reminder-worker.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+# After running `npx wrangler kv namespace create REMINDERS_KV`, uncomment and paste id:
+# [[kv_namespaces]]
+# binding = "REMINDERS_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
