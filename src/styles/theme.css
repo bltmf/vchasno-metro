@@ -164,11 +164,9 @@ input {
   min-height: 0;
 }
 
-/* Liquid Glass card primitive (lightweight blur(14px) for smooth 60fps on mobile GPUs) */
+/* Liquid Glass card primitive (zero per-frame backdrop-filter reflow overhead on mobile GPUs) */
 .glass-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   border-radius: var(--radius-xl);
   padding: 14px;
   box-shadow: var(--glass-specular), var(--glass-shadow);
@@ -269,8 +267,6 @@ input {
   padding: 13px 16px;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   color: var(--text-primary);
   cursor: pointer;
@@ -320,15 +316,14 @@ input {
   color: var(--text-secondary);
 }
 
-/* Expandable dual mutually-exclusive time card with iOS Clock wheel */
+/* Expandable dual mutually-exclusive time card with Telegram kinetic wheel */
 .dual-time-card {
   padding: 5px;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
-  transition: background-color 0.22s ease;
+  contain: layout style;
+  transition: background-color 0.2s ease;
 }
 
 .dual-time-card.is-expanded {
@@ -354,14 +349,11 @@ input {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  transition:
-    color 0.18s ease,
-    padding 0.24s var(--smooth-ease),
-    align-items 0.2s ease;
+  transition: color 0.16s ease;
 }
 
 .dual-time-card.is-expanded .dual-time-half {
-  padding: 9px 10px;
+  padding: 10px 12px;
   align-items: center;
   justify-content: center;
   text-align: center;
@@ -378,7 +370,6 @@ input {
   display: flex;
   align-items: center;
   gap: 5px;
-  transition: font-size 0.2s ease, color 0.18s ease;
 }
 
 .dual-time-card.is-expanded .dual-time-title {
@@ -399,20 +390,11 @@ input {
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.15;
-  max-height: 30px;
-  opacity: 1;
-  overflow: hidden;
   font-variant-numeric: tabular-nums;
-  transition:
-    max-height 0.22s var(--smooth-ease),
-    opacity 0.16s ease,
-    margin 0.22s ease;
 }
 
 .dual-time-card.is-expanded .dual-time-clock {
-  max-height: 0;
-  opacity: 0;
-  padding-top: 0;
+  display: none;
 }
 
 .dual-time-half:not(.active) .dual-time-clock {
@@ -420,11 +402,6 @@ input {
   font-weight: 500;
   opacity: 0.72;
   padding-top: 4px;
-}
-
-.dual-time-card.is-expanded .dual-time-half:not(.active) .dual-time-clock {
-  opacity: 0;
-  padding-top: 0;
 }
 
 /* Clean transparent container directly inside .dual-time-card (no nested light-gray box) */
@@ -444,6 +421,7 @@ input {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  contain: strict;
 }
 
 .ios-wheel-band {
@@ -469,24 +447,6 @@ input {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.45) 18%,
-    #000000 40%,
-    #000000 60%,
-    rgba(0, 0, 0, 0.45) 82%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.45) 18%,
-    #000000 40%,
-    #000000 60%,
-    rgba(0, 0, 0, 0.45) 82%,
-    transparent 100%
-  );
 }
 
 .tg-wheel-col {
@@ -686,24 +646,7 @@ input {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.45) 18%,
-    #000000 40%,
-    #000000 60%,
-    rgba(0, 0, 0, 0.45) 82%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.45) 18%,
-    #000000 40%,
-    #000000 60%,
-    rgba(0, 0, 0, 0.45) 82%,
-    transparent 100%
-  );
+  contain: strict;
 }
 
 .rem-wheel-wrap .tg-wheel-col {
@@ -872,10 +815,9 @@ input {
   position: relative;
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
-  backdrop-filter: blur(14px) saturate(140%);
-  -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow: var(--glass-specular), var(--glass-shadow);
   overflow: hidden;
+  contain: layout style;
   transition: background-color 0.2s ease;
 }
 

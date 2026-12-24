@@ -267,7 +267,8 @@ export function KineticWheelColumn({
         const val = normalizeVal(rawIdx);
         const delta = rawIdx - renderPos; // fractional distance from center
         const absD = Math.abs(delta);
-        const opacity = clamp(1 - absD * 0.42, 0.1, 1);
+        const opacity =
+          absD >= 2.6 ? 0 : Math.pow(Math.max(0, 1 - absD / 2.65), 1.35);
         const scale = clamp(1 - absD * 0.135, 0.66, 1);
         const translateY = delta * ITEM_H;
 
