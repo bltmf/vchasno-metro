@@ -8,6 +8,7 @@ export interface LiveTrainMarker {
   y: number;
   angleDeg: number;
   isDwelling: boolean;
+  speedFactor: number;
   opacity: number;
 }
 
@@ -24,9 +25,8 @@ interface SegmentTrack {
   totalLen: number;
 }
 
-// Offset distances (in SVG viewBox units) strictly on the non-label side of each line
-const INNER_LANE_OFFSET = 13.5;
-const OUTER_LANE_OFFSET = 19.2;
+// Single clean side-track lane strictly on the non-label side of each line
+const SIDE_TRACK_OFFSET = 16.0;
 const DWELL_SEC = 20;
 
 const segmentCache = new Map<string, SegmentTrack>();
@@ -171,30 +171,20 @@ function easeTrainMotion(t: number): number {
 }
 
 /**
- * Computes side-offset sign (`normal = (sign * ty, -sign * tx)`) and lane distance
- * so EVERY train runs strictly on the clean non-label side of its line, with opposing
- * directions neatly separated into two parallel tracks.
+ * Computes side-offset sign (`normal = (sign * ty, -sign * tx)`) so EVERY train
+ * runs along one clean side-track strictly on the non-label side of its line.
  */
 function getSideTrackOffset(lineId: string, dir: 1 | -1): { normalSign: 1 | -1; laneOffset: number } {
   if (lineId === 'kholodnohirsko-zavodska') {
     // Labels on LEFT -> open side is RIGHT (+x)
-    return {
-      normalSign: dir === 1 ? 1 : -1,
-      laneOffset: dir === 1 ? INNER_LANE_OFFSET : OUTER_LANE_OFFSET,
-    };
+    return { normalSign: dir === 1 ? 1 : -1, laneOffset: SIDE_TRACK_OFFSET };
   }
   if (lineId === 'saltivska') {
     // Labels on RIGHT of shaft & outside arc -> open side is LEFT of shaft & INSIDE central diamond
-    return {
-      normalSign: dir === -1 ? 1 : -1,
-      laneOffset: dir === -1 ? INNER_LANE_OFFSET : OUTER_LANE_OFFSET,
-    };
+    return { normalSign: dir === -1 ? 1 : -1, laneOffset: SIDE_TRACK_OFFSET };
   }
   // oleksiivska: labels on RIGHT of shaft & BELOW lower arc -> open side is LEFT of shaft & INSIDE diamond
-  return {
-    normalSign: dir === 1 ? -1 : 1,
-    laneOffset: dir === 1 ? INNER_LANE_OFFSET : OUTER_LANE_OFFSET,
-  };
+  return { normalSign: dir === 1 ? -1 : 1, laneOffset: SIDE_TRACK_OFFSET };
 }
 
 function findMatchingNextDepartureSec(
@@ -262,22 +252,26 @@ export function computeLiveTrains(data: ScheduleData, now: Date): LiveTrainMarke
 
           let u: number | null = null;
           let isDwelling = false;
+          let speedFactor = 0;
           let opacity = 1;
 
           // Case A: Boarding at starting terminus before departure
           if (k === 0 && nowSec >= depSec - 26 && nowSec < depSec) {
             u = 0;
             isDwelling = true;
+            speedFactor = 0;
             opacity = Math.min(1, (nowSec - (depSec - 26)) / 4);
           } else if (nowSec >= depSec && nowSec < runEndSec) {
             // Case B: Running smoothly along tunnel segment
             const raw = (nowSec - depSec) / Math.max(1, runEndSec - depSec);
             u = easeTrainMotion(raw);
             isDwelling = false;
+            speedFactor = Math.min(1, Math.sin(Math.PI * raw) * 1.45);
           } else if (nowSec >= runEndSec && nowSec < dwellEndSec) {
             // Case C: Dwelling at destination platform of this segment
             u = 1;
             isDwelling = true;
+            speedFactor = 0;
             if (isFinalLeg) {
               opacity = Math.min(1, (dwellEndSec - nowSec) / 4);
             }
@@ -300,6 +294,7 @@ export function computeLiveTrains(data: ScheduleData, now: Date): LiveTrainMarke
             y: sample.y + ny * laneOffset,
             angleDeg,
             isDwelling,
+            speedFactor,
             opacity,
           });
         }
