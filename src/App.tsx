@@ -4,7 +4,9 @@ import { CalendarClock, Info, Map as MapIcon, Moon, Sun } from 'lucide-react';
 import type { DayType, ScheduleData, TabId, ThemeMode, TimeMode } from './types';
 import { formatMin } from './lib/router';
 import {
+  bindTelegramSafeAreas,
   getSystemColorScheme,
+  getTg,
   hapticSelect,
   initTelegramApp,
   storageGet,
@@ -140,6 +142,7 @@ export function App() {
 
   useEffect(() => {
     initTelegramApp();
+    const unbindSafeAreas = bindTelegramSafeAreas();
 
     storageGet('vchasno_theme').then((savedTheme) => {
       if (savedTheme === 'light' || savedTheme === 'dark') {
@@ -171,6 +174,10 @@ export function App() {
       .then((r) => r.json())
       .then((d: ScheduleData) => setScheduleData(d))
       .catch((err) => console.error('Failed to load schedule.json', err));
+
+    return () => {
+      unbindSafeAreas();
+    };
   }, []);
 
   // Persist planner state to localStorage + Telegram CloudStorage whenever it changes
@@ -186,8 +193,15 @@ export function App() {
   }, [fromId, toId, timeMode, targetTime, selectedDate]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', themeMode);
     syncTelegramChromeColors(themeMode);
+    const tg = getTg();
+    const reapply = () => syncTelegramChromeColors(themeMode);
+    tg?.onEvent?.('themeChanged', reapply);
+    tg?.onEvent?.('fullscreenChanged', reapply);
+    return () => {
+      tg?.offEvent?.('themeChanged', reapply);
+      tg?.offEvent?.('fullscreenChanged', reapply);
+    };
   }, [themeMode]);
 
   const handleChangeTheme = (next: ThemeMode) => {

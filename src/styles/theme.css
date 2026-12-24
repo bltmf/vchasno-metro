@@ -1,5 +1,6 @@
 :root,
 [data-theme='light'] {
+  color-scheme: only light;
   --bg-app: #eeede0;
   --glass-bg: rgba(253, 253, 245, 0.74);
   --glass-bg-strong: rgba(253, 253, 245, 0.9);
@@ -30,6 +31,7 @@
 
 /* «Метро в Антраците» + GPU-friendly Liquid Glass */
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg-app: #1b1b1f;
   --glass-bg: rgba(40, 40, 45, 0.72);
   --glass-bg-strong: rgba(40, 40, 45, 0.88);
@@ -59,6 +61,15 @@
 }
 
 :root {
+  --app-safe-top: calc(
+    max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) +
+      var(--tg-content-safe-area-inset-top, 0px)
+  );
+  --app-safe-bottom: calc(
+    max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) +
+      var(--tg-content-safe-area-inset-bottom, 0px)
+  );
+  --app-vh: var(--tg-viewport-stable-height, 100dvh);
   --line-1: #d32c33;
   --line-2: #0d79af;
   --line-3: #00914d;
@@ -109,13 +120,13 @@ input {
 .app-shell {
   position: relative;
   z-index: 1;
-  min-height: 100dvh;
+  min-height: var(--app-vh, 100dvh);
   max-width: 520px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  padding-top: var(--app-safe-top);
+  padding-bottom: calc(96px + var(--app-safe-bottom));
 }
 
 .app-shell.keyboard-open {
@@ -181,6 +192,10 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+[data-fullscreen='true'] .app-header {
+  padding: 6px 16px 8px;
 }
 
 .brand {
@@ -537,8 +552,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px
-    calc(14px + env(safe-area-inset-bottom, 0px));
+  padding: calc(14px + var(--app-safe-top)) 14px calc(14px + var(--app-safe-bottom));
 }
 
 .rem-sheet {
@@ -1218,7 +1232,7 @@ input {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + var(--app-safe-top)) 12px calc(12px + var(--app-safe-bottom));
 }
 
 .modal-glass {
@@ -1331,7 +1345,7 @@ input {
 /* === Floating Liquid Glass Bottom Dock === */
 .bottom-nav {
   position: fixed;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--app-safe-bottom));
   left: 16px;
   right: 16px;
   z-index: 30;
@@ -1447,14 +1461,18 @@ input {
 
 .vmap-standalone {
   margin: -6px -10px -30px;
-  height: calc(100dvh - 148px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  min-height: 400px;
+  height: calc(var(--app-vh, 100dvh) - 148px - var(--app-safe-top) - var(--app-safe-bottom));
+  min-height: 360px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
   overflow: visible;
+}
+
+[data-fullscreen='true'] .vmap-standalone {
+  height: calc(var(--app-vh, 100dvh) - 138px - var(--app-safe-top) - var(--app-safe-bottom));
 }
 
 .vmap-stage-wrap {
@@ -1834,8 +1852,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 14px
-    calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + var(--app-safe-top)) 14px calc(12px + var(--app-safe-bottom));
 }
 
 .st-modal-sheet {
@@ -3129,8 +3146,8 @@ input {
   background: rgba(8, 9, 12, 0.94);
   display: flex;
   flex-direction: column;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-top: var(--app-safe-top);
+  padding-bottom: var(--app-safe-bottom);
 }
 
 .sc-lb-bar {
