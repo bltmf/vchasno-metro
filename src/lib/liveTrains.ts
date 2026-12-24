@@ -187,17 +187,69 @@ function getSideTrackOffset(lineId: string, dir: 1 | -1): { normalSign: 1 | -1; 
   return { normalSign: dir === 1 ? -1 : 1, laneOffset: SIDE_TRACK_OFFSET };
 }
 
+const LATE_NIGHT_THRESHOLD_SEC = 21 * 3600 + 50 * 60;
+const augmentedDepsCache = new Map<string, number[][]>();
+
+/**
+ * Builds per-station departure arrays (in seconds) for a line & direction,
+ * automatically continuing late-night transfer trains (after 21:50) all the way
+ * to the terminus using exact segmentMinutes, while snapping to explicit
+ * downstream transfer hub departures with zero duplicates.
+ */
+function getAugmentedDepartures(
+  data: ScheduleData,
+  dayType: DayType,
+  lineId: string,
+  dir: 1 | -1,
+  orderedIds: string[]
+): number[][] {
+  const cacheKey = `${dayType}:${lineId}:${dir}`;
+  const cached = augmentedDepsCache.get(cacheKey);
+  if (cached) return cached;
+
+  const daySched = data.schedules[dayType];
+  const n = orderedIds.length;
+  const destTerminalId = orderedIds[n - 1];
+
+  const aug: number[][] = [];
+  for (let k = 0; k < n - 1; k++) {
+    const raw = daySched?.[orderedIds[k]]?.[destTerminalId] ?? [];
+    aug.push(raw.map((e) => e.t * 60));
+  }
+
+  for (let k = 0; k < n - 2; k++) {
+    const segMin = data.segmentMinutes[`${orderedIds[k]}->${orderedIds[k + 1]}`] ?? 2;
+    const segSec = Math.max(60, segMin * 60);
+    const curList = aug[k];
+    const nextList = aug[k + 1];
+
+    for (const depSec of curList) {
+      if (depSec < LATE_NIGHT_THRESHOLD_SEC) continue;
+      const estNextSec = depSec + segSec;
+      const hasMatch = nextList.some((t) => t >= estNextSec - 90 && t <= estNextSec + 180);
+      if (!hasMatch) {
+        nextList.push(estNextSec);
+      }
+    }
+    nextList.sort((a, b) => a - b);
+  }
+
+  augmentedDepsCache.set(cacheKey, aug);
+  return aug;
+}
+
 function findMatchingNextDepartureSec(
-  nextDepartures: Array<{ t: number }> | undefined,
-  estArrSec: number
+  nextDepartures: number[] | undefined,
+  estArrSec: number,
+  isLateNight: boolean
 ): number {
   if (!nextDepartures || nextDepartures.length === 0) return estArrSec;
+  const maxAhead = isLateNight ? 180 : 75;
   let best = estArrSec;
-  let bestDiff = 76; // only snap if within [-45s, +75s] of estimated arrival
-  for (const e of nextDepartures) {
-    const sec = e.t * 60;
+  let bestDiff = maxAhead + 1;
+  for (const sec of nextDepartures) {
     const diff = sec - estArrSec;
-    if (diff >= -45 && diff <= 75 && Math.abs(diff) < bestDiff) {
+    if (diff >= -45 && diff <= maxAhead && Math.abs(diff) < bestDiff) {
       bestDiff = Math.abs(diff);
       best = sec;
     }
@@ -227,36 +279,48 @@ export function computeLiveTrains(data: ScheduleData, now: Date): LiveTrainMarke
 
     for (const dir of [1, -1] as const) {
       const ordered = dir === 1 ? stations : [...stations].reverse();
-      const destTerminalId = ordered[n - 1].id;
+      const orderedIds = ordered.map((s) => s.id);
+      const augDeps = getAugmentedDepartures(data, dayType, line.id, dir, orderedIds);
       const { normalSign, laneOffset } = getSideTrackOffset(line.id, dir);
 
       for (let k = 0; k < n - 1; k++) {
         const cur = ordered[k];
         const next = ordered[k + 1];
-        const deps = daySched[cur.id]?.[destTerminalId];
+        const deps = augDeps[k];
         if (!deps || deps.length === 0) continue;
 
         const segMin = data.segmentMinutes[`${cur.id}->${next.id}`] ?? 2;
         const segSec = Math.max(60, segMin * 60);
-        const nextDeps = k < n - 2 ? daySched[next.id]?.[destTerminalId] : undefined;
+        const prevDeps = k > 0 ? augDeps[k - 1] : undefined;
+        const prevSegSec =
+          k > 0 ? Math.max(60, (data.segmentMinutes[`${ordered[k - 1].id}->${cur.id}`] ?? 2) * 60) : 0;
+        const nextDeps = k < n - 2 ? augDeps[k + 1] : undefined;
 
         for (let dIdx = 0; dIdx < deps.length; dIdx++) {
-          const depSec = deps[dIdx].t * 60;
+          const depSec = deps[dIdx];
           // Fast skip outside active segment window
-          if (nowSec < depSec - 30 || nowSec > depSec + segSec + 90) continue;
+          if (nowSec < depSec - 30 || nowSec > depSec + segSec + 190) continue;
 
-          const nextDepSec = findMatchingNextDepartureSec(nextDeps, depSec + segSec);
+          const isLateNight = depSec >= LATE_NIGHT_THRESHOLD_SEC;
+          const nextDepSec = findMatchingNextDepartureSec(nextDeps, depSec + segSec, isLateNight);
           const runEndSec = Math.max(depSec + 25, nextDepSec - DWELL_SEC);
           const isFinalLeg = k === n - 2;
           const dwellEndSec = isFinalLeg ? runEndSec + 22 : nextDepSec;
+
+          // Determine if this departure originates here (terminus or standalone late transfer train)
+          const hasUpstreamFeeder =
+            prevDeps?.some((pt) => {
+              const arr = pt + prevSegSec;
+              return depSec >= arr - 45 && depSec <= arr + (isLateNight ? 180 : 75);
+            }) ?? false;
 
           let u: number | null = null;
           let isDwelling = false;
           let speedFactor = 0;
           let opacity = 1;
 
-          // Case A: Boarding at starting terminus before departure
-          if (k === 0 && nowSec >= depSec - 26 && nowSec < depSec) {
+          // Case A: Boarding before departure (terminus or mid-line transfer origin)
+          if (!hasUpstreamFeeder && nowSec >= depSec - 26 && nowSec < depSec) {
             u = 0;
             isDwelling = true;
             speedFactor = 0;
@@ -288,7 +352,7 @@ export function computeLiveTrains(data: ScheduleData, now: Date): LiveTrainMarke
           const angleDeg = (Math.atan2(sample.ty, sample.tx) * 180) / Math.PI;
 
           trains.push({
-            key: `${line.id}-${dir}-${k}-${deps[dIdx].t}`,
+            key: `${line.id}-${dir}-${k}-${Math.round(depSec)}`,
             lineId: line.id,
             x: sample.x + nx * laneOffset,
             y: sample.y + ny * laneOffset,
