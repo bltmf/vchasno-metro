@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { DayType, TimeMode } from '../types';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
+import { IosTimeWheel } from './IosTimeWheel';
 
 interface DateTimeBlockProps {
   selectedDate: Date;
@@ -35,10 +36,6 @@ const MONTHS_UA = [
   'Листопад',
   'Грудень',
 ];
-
-const METRO_OPEN_MIN = 5 * 60 + 30; // 05:30
-const DEPART_MAX_MIN = 22 * 60; // 22:00
-const ARRIVE_MAX_MIN = 23 * 60 + 59; // 23:59
 
 function stripTime(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -74,51 +71,16 @@ function formatDateHeading(date: Date, today: Date): string {
   });
 }
 
-function nowMinutes(): number {
-  const d = new Date();
-  return d.getHours() * 60 + d.getMinutes();
-}
-
-function minutesToHHMM(total: number): string {
-  const clamped = Math.max(0, Math.min(1439, Math.round(total)));
-  const h = Math.floor(clamped / 60);
-  const m = clamped % 60;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-}
-
-function hhmmToMinutes(val: string): number {
+function parseHHMM(val: string): { hour: number; minute: number } {
   const [hStr, mStr] = val.split(':');
-  const h = Math.max(0, Math.min(23, Number(hStr) || 0));
-  const m = Math.max(0, Math.min(59, Number(mStr) || 0));
-  return h * 60 + m;
+  return {
+    hour: Math.max(0, Math.min(23, Number(hStr) || 0)),
+    minute: Math.max(0, Math.min(59, Number(mStr) || 0)),
+  };
 }
 
-function formatTypedTime(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 4);
-  if (digits.length <= 2) return digits;
-  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
-}
-
-function finalizeTypedTime(raw: string, fallback: string): string {
-  const digits = raw.replace(/\D/g, '');
-  if (!digits) return fallback;
-
-  let h = 0;
-  let m = 0;
-  if (digits.length <= 2) {
-    h = Number(digits);
-    m = 0;
-  } else if (digits.length === 3) {
-    h = Number(digits.slice(0, 1));
-    m = Number(digits.slice(1, 3));
-  } else {
-    h = Number(digits.slice(0, 2));
-    m = Number(digits.slice(2, 4));
-  }
-
-  h = Math.max(0, Math.min(23, h));
-  m = Math.max(0, Math.min(59, m));
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+function toHHMM(hour: number, minute: number): string {
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
 export function DateTimeBlock({
@@ -138,48 +100,30 @@ export function DateTimeBlock({
   );
 
   const [timeExpanded, setTimeExpanded] = useState(false);
-  // Local live display value while dragging slider so route card doesn't flash/re-render mid-drag!
+  // Live wheel display while scrolling so route card below doesn't flicker mid-spin
   const [liveTime, setLiveTime] = useState(targetTime);
-  const [isDraggingSlider, setIsDraggingSlider] = useState(false);
-  const [isEditingText, setIsEditingText] = useState(false);
 
   const timeCardRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const liveTimeRef = useRef(targetTime);
 
   useEffect(() => {
-    if (!isEditingText && !isDraggingSlider) {
-      setLiveTime(targetTime);
-      liveTimeRef.current = targetTime;
-    }
-  }, [targetTime, isEditingText, isDraggingSlider]);
+    setLiveTime(targetTime);
+    liveTimeRef.current = targetTime;
+  }, [targetTime]);
 
   useEffect(() => {
     if (!timeExpanded) return;
     const onPointerDown = (e: PointerEvent) => {
       if (timeCardRef.current && !timeCardRef.current.contains(e.target as Node)) {
+        onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
         setTimeExpanded(false);
-        inputRef.current?.blur();
       }
     };
     document.addEventListener('pointerdown', onPointerDown);
     return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [timeExpanded]);
+  }, [timeExpanded, timeMode, onChangeTimeModeAndValue]);
 
-  const currentMin = nowMinutes();
-  const sliderMax = timeMode === 'departAt' ? DEPART_MAX_MIN : ARRIVE_MAX_MIN;
-  const todayAfterDepartClose = isToday && timeMode === 'departAt' && currentMin >= DEPART_MAX_MIN;
-  const sliderMin = isToday
-    ? todayAfterDepartClose
-      ? METRO_OPEN_MIN
-      : Math.min(currentMin, sliderMax)
-    : METRO_OPEN_MIN;
-
-  const displayedClock = isEditingText ? liveTime : isDraggingSlider ? liveTime : targetTime;
-  const currentValMin = hhmmToMinutes(displayedClock);
-  const sliderVal = Math.max(sliderMin, Math.min(sliderMax, currentValMin));
-  const sliderPct =
-    sliderMax > sliderMin ? ((sliderVal - sliderMin) / (sliderMax - sliderMin)) * 100 : 100;
+  const { hour: wheelHour, minute: wheelMinute } = parseHHMM(liveTime);
 
   const openCalendar = () => {
     hapticSelect();
@@ -191,16 +135,21 @@ export function DateTimeBlock({
   const handleHalfClick = (mode: TimeMode) => {
     hapticSelect();
     if (mode === timeMode) {
-      setTimeExpanded((prev) => !prev);
+      if (timeExpanded) {
+        onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
+        setTimeExpanded(false);
+      } else {
+        setTimeExpanded(true);
+      }
       return;
     }
 
-    const nextMax = mode === 'departAt' ? DEPART_MAX_MIN : ARRIVE_MAX_MIN;
-    let nextTime = targetTime;
-    if (mode === 'departAt' && isToday && currentMin < DEPART_MAX_MIN) {
-      nextTime = minutesToHHMM(currentMin);
-    } else if (hhmmToMinutes(targetTime) > nextMax) {
-      nextTime = minutesToHHMM(nextMax);
+    let nextTime = liveTimeRef.current;
+    if (mode === 'departAt' && isToday) {
+      const n = new Date();
+      if (n.getHours() < 22) {
+        nextTime = toHHMM(n.getHours(), n.getMinutes());
+      }
     }
     setLiveTime(nextTime);
     liveTimeRef.current = nextTime;
@@ -208,33 +157,19 @@ export function DateTimeBlock({
     setTimeExpanded(true);
   };
 
-  const handleSliderInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = minutesToHHMM(Number(e.target.value));
-    setIsDraggingSlider(true);
-    setLiveTime(next);
-    liveTimeRef.current = next;
-  };
-
-  const commitSlider = () => {
-    if (!isDraggingSlider) return;
-    setIsDraggingSlider(false);
-    onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
-  };
-
   const handleNowClick = () => {
     hapticImpact('light');
-    const nowStr = minutesToHHMM(nowMinutes());
+    const n = new Date();
+    const nowStr = toHHMM(n.getHours(), n.getMinutes());
     setLiveTime(nowStr);
     liveTimeRef.current = nowStr;
     onChangeTimeModeAndValue(timeMode, nowStr);
   };
 
-  const commitTypedInput = () => {
-    const normalized = finalizeTypedTime(liveTime, targetTime);
-    setIsEditingText(false);
-    setLiveTime(normalized);
-    liveTimeRef.current = normalized;
-    onChangeTimeModeAndValue(timeMode, normalized);
+  const handleDoneClick = () => {
+    hapticImpact('light');
+    onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
+    setTimeExpanded(false);
   };
 
   const year = viewMonth.getFullYear();
@@ -267,7 +202,7 @@ export function DateTimeBlock({
         <span className="day-badge">{dayType === 'weekday' ? 'Будній' : 'Вихідний'}</span>
       </button>
 
-      {/* 2. Expandable dual mutually-exclusive time card */}
+      {/* 2. Expandable dual mutually-exclusive time card with iOS Clock wheel */}
       <div
         ref={timeCardRef}
         className={`dual-time-card ${timeExpanded ? 'is-expanded' : ''}`}
@@ -293,7 +228,7 @@ export function DateTimeBlock({
               Виїхати о
             </span>
             <span className="dual-time-clock">
-              {timeMode === 'departAt' ? displayedClock : 'Обрати час'}
+              {timeMode === 'departAt' ? liveTime : 'Обрати час'}
             </span>
           </button>
 
@@ -307,81 +242,39 @@ export function DateTimeBlock({
               Прибути до
             </span>
             <span className="dual-time-clock">
-              {timeMode === 'arriveBy' ? displayedClock : 'Обрати час'}
+              {timeMode === 'arriveBy' ? liveTime : 'Обрати час'}
             </span>
           </button>
         </div>
 
-        {/* GPU-friendly reversible CSS grid drawer */}
+        {/* Expanded inner active pill with centered iOS UIPickerView drum */}
         <div className={`collapse-grid ${timeExpanded ? 'open' : ''}`}>
           <div className="collapse-grid-inner">
-            <div className="time-drawer">
-              <div className="time-drawer-top">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    commitTypedInput();
-                    inputRef.current?.blur();
-                  }}
-                >
-                  <input
-                    ref={inputRef}
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9:]*"
-                    maxLength={5}
-                    enterKeyHint="done"
-                    aria-label="Введіть час у форматі ГГ:ХХ"
-                    className="time-single-input"
-                    value={liveTime}
-                    onFocus={(e) => {
-                      hapticSelect();
-                      setIsEditingText(true);
-                      e.currentTarget.select();
-                    }}
-                    onChange={(e) => {
-                      const formatted = formatTypedTime(e.target.value);
-                      setLiveTime(formatted);
-                      liveTimeRef.current = formatted;
-                      if (formatted.length === 5) {
-                        const normalized = finalizeTypedTime(formatted, targetTime);
-                        onChangeTimeModeAndValue(timeMode, normalized);
-                      }
-                    }}
-                    onBlur={commitTypedInput}
-                  />
-                </form>
+            <div className="time-wheel-pill">
+              <IosTimeWheel
+                hour={wheelHour}
+                minute={wheelMinute}
+                isOpen={timeExpanded}
+                onLiveChange={(h, m) => {
+                  const next = toHHMM(h, m);
+                  setLiveTime(next);
+                  liveTimeRef.current = next;
+                }}
+                onCommit={(h, m) => {
+                  const next = toHHMM(h, m);
+                  setLiveTime(next);
+                  liveTimeRef.current = next;
+                  onChangeTimeModeAndValue(timeMode, next);
+                }}
+              />
 
-                <button type="button" className="now-glass-btn" onClick={handleNowClick}>
+              <div className="time-wheel-footer">
+                <button type="button" className="time-wheel-now-btn" onClick={handleNowClick}>
                   Зараз
                 </button>
-              </div>
-
-              <div className="time-slider-wrap">
-                <input
-                  type="range"
-                  className="glass-slider"
-                  min={sliderMin}
-                  max={sliderMax}
-                  step={1}
-                  value={sliderVal}
-                  onChange={handleSliderInput}
-                  onPointerUp={commitSlider}
-                  onTouchEnd={commitSlider}
-                  onKeyUp={commitSlider}
-                  onBlur={commitSlider}
-                  style={{
-                    background: `linear-gradient(to right, var(--slider-fill) 0%, var(--slider-fill) ${sliderPct}%, var(--glass-bg-inner) ${sliderPct}%, var(--glass-bg-inner) 100%)`,
-                  }}
-                  aria-label="Повзунок вибору часу"
-                />
-                <div className="time-slider-labels">
-                  <span>{minutesToHHMM(sliderMin)}</span>
-                  {todayAfterDepartClose && (
-                    <span style={{ opacity: 0.85 }}>Вхід сьогодні до 22:00</span>
-                  )}
-                  <span>{minutesToHHMM(sliderMax)}</span>
-                </div>
+                <button type="button" className="time-wheel-done-btn" onClick={handleDoneClick}>
+                  Готово
+                </button>
               </div>
             </div>
           </div>
