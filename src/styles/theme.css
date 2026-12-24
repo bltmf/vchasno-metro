@@ -427,22 +427,13 @@ input {
   padding-top: 0;
 }
 
-/* Expanded inner active time pill housing the centered iOS UIPickerView drum */
+/* Clean transparent container directly inside .dual-time-card (no nested light-gray box) */
 .time-wheel-pill {
-  margin-top: 6px;
-  padding: 10px 10px 10px;
-  border-radius: 16px;
-  background: var(--glass-bg-active);
-  box-shadow: var(--glass-specular), 0 6px 18px rgba(0, 0, 0, 0.1);
+  margin-top: 4px;
+  padding: 4px 6px 6px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  transform: scale(0.95);
-  transition: transform 0.26s var(--spring-ease);
-}
-
-.collapse-grid.open .time-wheel-pill {
-  transform: scale(1);
+  gap: 8px;
 }
 
 .ios-wheel-stage {
@@ -453,6 +444,20 @@ input {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.ios-wheel-band {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+  border-radius: 13px;
+  background: var(--glass-bg-inner);
+  box-shadow: var(--glass-specular);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .ios-wheel-columns {

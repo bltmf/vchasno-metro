@@ -313,6 +313,7 @@ export function IosTimeWheel({
 
   return (
     <div className="ios-wheel-stage">
+      <div className="ios-wheel-band" aria-hidden="true" />
       <div className="ios-wheel-columns">
         <KineticWheelColumn
           count={24}
