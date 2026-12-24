@@ -1,4 +1,4 @@
-export type ThemeMode = 'light' | 'dark' | 'system';
+export type ThemeMode = 'light' | 'dark';
 export type DayType = 'weekday' | 'weekend';
 export type TabId = 'route' | 'map' | 'about';
 export type TimeMode = 'arriveBy' | 'departAt';

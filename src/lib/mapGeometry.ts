@@ -253,7 +253,7 @@ for (const node of MAP_NODES) {
   for (const sid of node.stationIds) NODE_BY_STATION[sid] = node;
 }
 
-const SPECIAL_SEGMENTS: Record<string, string> = {
+export const SPECIAL_SEGMENTS: Record<string, string> = {
   'naukova->derzhprom': 'L 525,863.96 C 525,875.64 521.33,886.80 514.80,896.02',
   'derzhprom->naukova': 'C 521.33,886.80 525,875.64 525,863.96 L 525,831.91',
 

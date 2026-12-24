@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, RotateCcw, X } from 'lucide-react';
+import { ArrowUpDown, RotateCcw, TrainFront, X } from 'lucide-react';
 import verticalSvgRaw from '../assets/map-vertical.svg?raw';
 import type { DayType, ScheduleData } from '../types';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../lib/mapGeometry';
 import { STATION_TICKS } from '../lib/stationTicks';
 import { MAP_DECOR_ICONS } from '../lib/mapDecorations';
+import { computeLiveTrains, type LiveTrainMarker } from '../lib/liveTrains';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
 import { StationInfoModal } from './StationInfoModal';
 
@@ -29,13 +30,14 @@ interface PlacedTerminal {
 }
 
 // Authentic bus terminal icons (no text labels) from Вестибюль.svg
+// Positioned cleanly clear of the side-track train lanes
 const BUS_TERMINAL_MARKS: PlacedTerminal[] = [
-  { key: 'bus-kholodna', x: 322, y: 631, w: 17, h: 17 },
-  { key: 'bus-tsentr', x: 320, y: 759, w: 17, h: 17 },
-  { key: 'bus-levada', x: 320, y: 887, w: 17, h: 17 },
-  { key: 'bus-traktor', x: 320, y: 1336, w: 17, h: 17 },
-  { key: 'bus-industr', x: 322, y: 1400, w: 17, h: 17 },
-  { key: 'bus-saltivska', x: 488, y: 1336, w: 17, h: 17 },
+  { key: 'bus-kholodna', x: 330, y: 631, w: 17, h: 17 },
+  { key: 'bus-tsentr', x: 330, y: 759, w: 17, h: 17 },
+  { key: 'bus-levada', x: 330, y: 887, w: 17, h: 17 },
+  { key: 'bus-traktor', x: 330, y: 1336, w: 17, h: 17 },
+  { key: 'bus-industr', x: 330, y: 1400, w: 17, h: 17 },
+  { key: 'bus-saltivska', x: 480, y: 1336, w: 17, h: 17 },
 ];
 
 function plaqueToPercentStyle(node: MapNode): React.CSSProperties {
@@ -62,6 +64,18 @@ export function MapTab({ data, dayType }: MapTabProps) {
   const [preferredStationId, setPreferredStationId] = useState<string | null>(null);
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
 
+  // Live schedule-driven trains toggle (persisted, ON by default)
+  const [showTrains, setShowTrains] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('vchasno_show_trains');
+      if (saved === '0') return false;
+    } catch {
+      // ignore
+    }
+    return true;
+  });
+  const [liveTrains, setLiveTrains] = useState<LiveTrainMarker[]>([]);
+
   const pendingTapRef = useRef<{ node: MapNode; timer: number } | null>(null);
 
   useEffect(() => {
@@ -71,6 +85,42 @@ export function MapTab({ data, dayType }: MapTabProps) {
       }
     };
   }, []);
+
+  // Real-time schedule-based train position loop (~18 Hz for silky smooth, battery-light motion)
+  useEffect(() => {
+    if (!showTrains || !data || inspectedNode) {
+      if (!showTrains) setLiveTrains([]);
+      return;
+    }
+
+    let rafId = 0;
+    let lastTick = 0;
+
+    const update = (nowMs: number) => {
+      if (!document.hidden && (lastTick === 0 || nowMs - lastTick >= 55)) {
+        lastTick = nowMs;
+        setLiveTrains(computeLiveTrains(data, new Date()));
+      }
+      rafId = requestAnimationFrame(update);
+    };
+
+    setLiveTrains(computeLiveTrains(data, new Date()));
+    rafId = requestAnimationFrame(update);
+    return () => cancelAnimationFrame(rafId);
+  }, [showTrains, data, inspectedNode]);
+
+  const toggleShowTrains = () => {
+    hapticSelect();
+    setShowTrains((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('vchasno_show_trains', next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const stationNameById = useMemo(() => {
     const m = new Map<string, string>();
@@ -301,6 +351,11 @@ export function MapTab({ data, dayType }: MapTabProps) {
     return node.stationIds.map((id) => stationNameById.get(id) ?? id).join(' / ');
   };
 
+  const activeRouteLineIds = useMemo(() => {
+    if (!trip) return null;
+    return new Set(trip.legs.map((l) => l.line.id));
+  }, [trip]);
+
   const startStationLabel = trip
     ? trip.legs[0]?.fromStation.name ?? getNodeLabel(startNode)
     : getNodeLabel(startNode);
@@ -461,6 +516,49 @@ export function MapTab({ data, dayType }: MapTabProps) {
               </g>
             )}
 
+            {/* Live schedule-driven train capsules running alongside non-label side of lines */}
+            {showTrains && liveTrains.length > 0 && (
+              <g className="vmap-trains-layer" aria-hidden="true">
+                {liveTrains.map((tr) => {
+                  const dimmed = Boolean(activeRouteLineIds && !activeRouteLineIds.has(tr.lineId));
+                  return (
+                    <g
+                      key={tr.key}
+                      transform={`translate(${tr.x.toFixed(1)}, ${tr.y.toFixed(1)}) rotate(${tr.angleDeg.toFixed(1)})`}
+                      className={`vmap-train ${tr.isDwelling ? 'is-dwell' : ''}`}
+                      style={{ opacity: dimmed ? tr.opacity * 0.22 : tr.opacity }}
+                    >
+                      <rect
+                        className="vmap-train-glow"
+                        x="-9.4"
+                        y="-4.6"
+                        width="18.8"
+                        height="9.2"
+                        rx="4.6"
+                      />
+                      <rect
+                        className="vmap-train-glow-inner"
+                        x="-7.2"
+                        y="-3.3"
+                        width="14.4"
+                        height="6.6"
+                        rx="3.3"
+                      />
+                      <rect
+                        className="vmap-train-body"
+                        x="-5.6"
+                        y="-2.2"
+                        width="11.2"
+                        height="4.4"
+                        rx="2.2"
+                      />
+                      <circle className="vmap-train-nose" cx="3.3" cy="0" r="1.2" />
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+
             {MAP_NODES.map((node) => (
               <rect
                 key={`hit-${node.id}`}
@@ -506,6 +604,15 @@ export function MapTab({ data, dayType }: MapTabProps) {
             </div>
 
             <div className="vmap-route-bar-actions">
+              <button
+                type="button"
+                className={`vmap-mini-btn ${showTrains ? 'is-live-on' : ''}`}
+                onClick={toggleShowTrains}
+                aria-label={showTrains ? 'Сховати поїзди' : 'Показати поїзди'}
+                aria-pressed={showTrains}
+              >
+                <TrainFront size={15} />
+              </button>
               {trip && (
                 <button
                   type="button"
@@ -527,9 +634,21 @@ export function MapTab({ data, dayType }: MapTabProps) {
             </div>
           </div>
         ) : (
-          <div className="vmap-idle-hint">
-            <span>Торкніться двох станцій для побудови маршруту</span>
-            <span>Подвійний тап — інформація про станцію</span>
+          <div className="vmap-idle-row">
+            <div className="vmap-idle-hint">
+              <span>Торкніться 2 станцій для маршруту</span>
+              <span>Подвійний тап — про станцію</span>
+            </div>
+            <button
+              type="button"
+              className={`vmap-live-btn ${showTrains ? 'active' : ''}`}
+              onClick={toggleShowTrains}
+              aria-pressed={showTrains}
+            >
+              <span className="vmap-live-dot" aria-hidden="true" />
+              <TrainFront size={14} />
+              <span>Поїзди</span>
+            </button>
           </div>
         )}
       </div>

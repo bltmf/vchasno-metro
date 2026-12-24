@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { CalendarClock, Info, Map as MapIcon, Monitor, Moon, Sun } from 'lucide-react';
+import { CalendarClock, Info, Map as MapIcon, Moon, Sun } from 'lucide-react';
 import type { DayType, ScheduleData, TabId, ThemeMode, TimeMode } from './types';
 import { formatMin } from './lib/router';
 import {
   getSystemColorScheme,
-  getTg,
   hapticSelect,
   initTelegramApp,
   storageGet,
@@ -125,8 +124,15 @@ export function App() {
   const [timeMode, setTimeMode] = useState<TimeMode>(initialPlan.timeMode);
   const [targetTime, setTargetTime] = useState<string>(initialPlan.targetTime);
 
-  const [themeMode, setThemeMode] = useState<ThemeMode>('system');
-  const [systemScheme, setSystemScheme] = useState<'light' | 'dark'>(getSystemColorScheme);
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem('vchasno_theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // ignore
+    }
+    return getSystemColorScheme();
+  });
   const [bufferMin, setBufferMin] = useState<number>(3);
   const [scheduleData, setScheduleData] = useState<ScheduleData | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState<boolean>(false);
@@ -137,8 +143,12 @@ export function App() {
     initTelegramApp();
 
     storageGet('vchasno_theme').then((savedTheme) => {
-      if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
+      if (savedTheme === 'light' || savedTheme === 'dark') {
         setThemeMode(savedTheme);
+      } else if (savedTheme === 'system') {
+        const resolved = getSystemColorScheme();
+        setThemeMode(resolved);
+        storageSet('vchasno_theme', resolved);
       }
     });
 
@@ -182,24 +192,9 @@ export function App() {
   }, [fromId, toId, timeMode, targetTime, selectedDate]);
 
   useEffect(() => {
-    const updateSys = () => setSystemScheme(getSystemColorScheme());
-    const tg = getTg();
-    tg?.onEvent?.('themeChanged', updateSys);
-    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    mq?.addEventListener?.('change', updateSys);
-
-    return () => {
-      tg?.offEvent?.('themeChanged', updateSys);
-      mq?.removeEventListener?.('change', updateSys);
-    };
-  }, []);
-
-  const resolvedTheme: 'light' | 'dark' = themeMode === 'system' ? systemScheme : themeMode;
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', resolvedTheme);
-    syncTelegramChromeColors(resolvedTheme);
-  }, [resolvedTheme]);
+    document.documentElement.setAttribute('data-theme', themeMode);
+    syncTelegramChromeColors(themeMode);
+  }, [themeMode]);
 
   const handleChangeTheme = (next: ThemeMode) => {
     setThemeMode(next);
@@ -222,9 +217,7 @@ export function App() {
 
   const cycleTheme = () => {
     hapticSelect();
-    const order: ThemeMode[] = ['light', 'dark', 'system'];
-    const next = order[(order.indexOf(themeMode) + 1) % order.length];
-    handleChangeTheme(next);
+    handleChangeTheme(themeMode === 'light' ? 'dark' : 'light');
   };
 
   const handleChangeTimeModeAndValue = useCallback((mode: TimeMode, time: string) => {
@@ -232,7 +225,7 @@ export function App() {
     setTargetTime(time);
   }, []);
 
-  const ThemeIcon = themeMode === 'light' ? Sun : themeMode === 'dark' ? Moon : Monitor;
+  const ThemeIcon = themeMode === 'light' ? Sun : Moon;
   const activeTabIdx = NAV_ITEMS.findIndex((i) => i.id === activeTab);
 
   return (

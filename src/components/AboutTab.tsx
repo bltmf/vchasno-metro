@@ -4,7 +4,6 @@ import {
   ExternalLink,
   Info,
   Maximize2,
-  Monitor,
   Moon,
   Play,
   SlidersHorizontal,
@@ -27,7 +26,6 @@ const BASE = `${import.meta.env.BASE_URL}showcase/`;
 const THEME_OPTIONS = [
   { id: 'light', label: 'Світла', Icon: Sun },
   { id: 'dark', label: 'Темна', Icon: Moon },
-  { id: 'system', label: 'Системна', Icon: Monitor },
 ] as const;
 
 const BUFFER_OPTIONS = [
@@ -1036,11 +1034,11 @@ export function AboutTab({
         <div>
           <div className="sc-setting-label">Тема оформлення</div>
           <div className="pill-toggle-wrap">
-            <div className="pill-toggle">
+            <div className="pill-toggle" style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
               <span
                 className="seg-lens"
                 style={{
-                  width: '33.3333%',
+                  width: '50%',
                   transform: `translate3d(${themeIdx * 100}%, 0, 0)`,
                 }}
               />

@@ -1105,6 +1105,10 @@ input {
   --vmap-gray-hub-outer: #adada3;
   --vmap-decor-landmark: #cfcbb8;
   --vmap-decor-terminal: #9f9484;
+  --vmap-train-body: #e67300;
+  --vmap-train-nose: #fff4d2;
+  --vmap-train-glow: rgba(230, 115, 0, 0.16);
+  --vmap-train-glow-inner: rgba(230, 115, 0, 0.3);
 }
 
 [data-theme='dark'] {
@@ -1117,6 +1121,10 @@ input {
   --vmap-gray-hub-outer: #595c64;
   --vmap-decor-landmark: #40424a;
   --vmap-decor-terminal: #82867e;
+  --vmap-train-body: #ffd447;
+  --vmap-train-nose: #fff9db;
+  --vmap-train-glow: rgba(255, 212, 71, 0.22);
+  --vmap-train-glow-inner: rgba(255, 212, 71, 0.44);
 }
 
 .vmap-standalone {
@@ -1390,16 +1398,111 @@ input {
   transform: scale(0.9);
 }
 
+.vmap-mini-btn.is-live-on {
+  color: var(--vmap-train-body);
+}
+
+/* Live schedule-driven train capsules */
+.vmap-trains-layer {
+  pointer-events: none;
+}
+
+.vmap-train {
+  transition: opacity 0.25s ease;
+}
+
+.vmap-train-glow {
+  fill: var(--vmap-train-glow);
+}
+
+.vmap-train-glow-inner {
+  fill: var(--vmap-train-glow-inner);
+}
+
+.vmap-train-body {
+  fill: var(--vmap-train-body);
+}
+
+.vmap-train-nose {
+  fill: var(--vmap-train-nose);
+}
+
+.vmap-train.is-dwell .vmap-train-glow {
+  animation: vmapTrainDwell 1.8s ease-in-out infinite;
+}
+
+@keyframes vmapTrainDwell {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vmap-idle-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+
 .vmap-idle-hint {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 2px;
   font-size: 11px;
   line-height: 1.3;
   color: var(--text-muted);
-  text-align: center;
+  text-align: left;
+  min-width: 0;
+}
+
+.vmap-live-btn {
+  flex-shrink: 0;
+  height: 36px;
   padding: 0 12px;
+  border-radius: 999px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.14s var(--smooth-ease), color 0.18s ease, background-color 0.18s ease;
+}
+
+.vmap-live-btn:active {
+  transform: scale(0.94);
+}
+
+.vmap-live-btn.active {
+  background: var(--glass-bg-active);
+  color: var(--text-primary);
+}
+
+.vmap-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--text-muted);
+  opacity: 0.45;
+  transition: background-color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+.vmap-live-btn.active .vmap-live-dot {
+  background: var(--vmap-train-body);
+  opacity: 1;
+  box-shadow: 0 0 8px var(--vmap-train-body);
 }
 
 /* === Station Info Modal (Double-tap on map) === */
