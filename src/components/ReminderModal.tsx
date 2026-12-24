@@ -105,7 +105,9 @@ export function ReminderModal({
     setSubmitting(true);
     setStatusMsg(null);
 
-    const apiUrl = (import.meta.env.VITE_REMINDER_API_URL as string | undefined)?.trim();
+    const apiUrl =
+      (import.meta.env.VITE_REMINDER_API_URL as string | undefined)?.trim() ||
+      'https://vchasno-reminders.timofey23092004.workers.dev';
     const tg = getTg();
     const payload = {
       initData: tg?.initData ?? '',

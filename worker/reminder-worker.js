@@ -59,8 +59,16 @@ async function verifyTelegramInitData(initData, botToken) {
   }
 }
 
+function formatKyivClock(ms) {
+  return new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Kyiv',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(ms));
+}
+
 async function sendTelegramMessage(botToken, chatId, text) {
-  await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+  const res = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -69,6 +77,7 @@ async function sendTelegramMessage(botToken, chatId, text) {
       parse_mode: 'HTML',
     }),
   });
+  return res.ok;
 }
 
 export default {
@@ -117,6 +126,20 @@ export default {
         await env.REMINDERS_KV.put(`rem:${id}`, JSON.stringify(record), {
           expirationTtl: Math.max(3600, Math.ceil((mainAtMs - now) / 1000) + 7200),
         });
+
+        // Instant confirmation message in Telegram chat (in Kyiv time)
+        const mainStr = formatKyivClock(mainAtMs);
+        const confirmLines = [
+          `✅ <b>Нагадування встановлено</b>`,
+          `Маршрут: <b>${record.fromName} → ${record.toName}</b> (поїзд о ${record.boardTime})`,
+        ];
+        if (record.firstAtMs) {
+          confirmLines.push(`• <b>${formatKyivClock(record.firstAtMs)}</b> — час збиратися (+5 хв)`);
+        }
+        confirmLines.push(
+          `• <b>${mainStr}</b> — час виходити (за ${record.leadMin} хв до посадки)`
+        );
+        await sendTelegramMessage(env.BOT_TOKEN, user.id, confirmLines.join('\n'));
 
         return new Response(JSON.stringify({ ok: true, id }), {
           status: 200,

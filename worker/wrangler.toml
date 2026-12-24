@@ -5,7 +5,6 @@ compatibility_date = "2026-12-01"
 [triggers]
 crons = ["* * * * *"]
 
-# After running `npx wrangler kv namespace create REMINDERS_KV`, uncomment and paste id:
-# [[kv_namespaces]]
-# binding = "REMINDERS_KV"
-# id = "YOUR_KV_NAMESPACE_ID"
+[[kv_namespaces]]
+binding = "REMINDERS_KV"
+id = "c54474b33a194d54b1411891a7e32611"
