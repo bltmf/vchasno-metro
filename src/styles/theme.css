@@ -2027,6 +2027,773 @@ input {
   text-align: center;
 }
 
+/* ==========================================================================
+   ABOUT TAB — ADAPTED MOBILE PRESENTATION (bltmf/kharkiv-metro)
+   ========================================================================== */
+.sc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 1. Hero */
+.sc-hero {
+  position: relative;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #07080b;
+  color: #f4f6f9;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+}
+
+.sc-hero-bg {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  object-fit: cover;
+  opacity: 0.32;
+  pointer-events: none;
+  transform: scale(1.06);
+}
+
+.sc-hero-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 90% 60% at 85% 10%, rgba(13, 121, 175, 0.22), transparent 70%),
+    linear-gradient(180deg, rgba(7, 8, 11, 0.42) 0%, rgba(7, 8, 11, 0.88) 62%, #07080b 100%);
+  pointer-events: none;
+}
+
+.sc-hero-content {
+  position: relative;
+  z-index: 2;
+  padding: 20px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sc-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(244, 246, 249, 0.9);
+}
+
+.sc-tri-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sc-tri-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.sc-display {
+  margin: 2px 0 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.sc-tone-muted {
+  color: rgba(197, 209, 221, 0.7);
+}
+
+.sc-tone-bright {
+  color: #ffffff;
+}
+
+.sc-lead {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(214, 222, 232, 0.86);
+}
+
+.sc-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.sc-spec-cell {
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sc-spec-k {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: rgba(197, 209, 221, 0.65);
+  margin-bottom: 3px;
+}
+
+.sc-spec-v {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Shared presentation chapter card */
+.sc-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 12px;
+}
+
+.sc-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #090a0e;
+}
+
+.sc-narrative {
+  padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sc-h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+
+.sc-h2 .sc-m {
+  color: var(--text-secondary);
+}
+
+.sc-h2 .sc-b {
+  color: var(--text-primary);
+}
+
+.sc-p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.52;
+  color: var(--text-secondary);
+}
+
+/* Chapter segmented capsule controls */
+.sc-seg-shell {
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--glass-bg-inner);
+}
+
+.sc-seg-track {
+  position: relative;
+  display: grid;
+  border-radius: 11px;
+}
+
+.sc-seg-btn {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  padding: 8px 4px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.sc-seg-btn.active {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+/* Expand-to-lightbox button */
+.sc-expand-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: rgba(20, 21, 26, 0.58);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.sc-expand-btn.on-light {
+  background: rgba(255, 255, 255, 0.78);
+  color: #171d1c;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.sc-expand-btn:active {
+  transform: scale(0.9);
+}
+
+/* 2. Vector Morph Stage */
+.sc-stage-morph {
+  background: #101318;
+}
+
+.sc-morph-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.sc-morph-core {
+  padding: 8px;
+}
+
+.sc-morph-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.sc-play-pill {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 5;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(18, 20, 26, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.sc-play-pill:active {
+  transform: scale(0.94);
+}
+
+.sc-morph-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 4px 0;
+}
+
+.sc-morph-labels {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.sc-morph-status {
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.sc-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--glass-bg-inner);
+  outline: none;
+}
+
+.sc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--slider-fill);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+/* 3. Cabin & Tunnel Glass */
+.sc-stage-car {
+  background: #000000;
+}
+
+.sc-car-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.45s var(--smooth-ease);
+}
+
+.sc-car-dark {
+  background: #000000;
+  opacity: 1;
+}
+
+.sc-car-light {
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sc-stage-car.is-day .sc-car-light {
+  opacity: 1;
+}
+
+.sc-car-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform-origin: 50% 50%;
+  transition: transform 0.65s var(--smooth-ease);
+  will-change: transform;
+}
+
+.sc-stage-car.is-shelter .sc-car-dark .sc-car-img {
+  transform: scale(2.05) translate(-3%, -24%);
+}
+
+/* 4. Lobby Map */
+.sc-stage-lobby {
+  background: #eeede0;
+}
+
+.sc-lobby-plane {
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+  transition: transform 0.65s var(--smooth-ease);
+  will-change: transform;
+}
+
+.sc-lobby-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* 5. Above-door Strips & Skyline */
+.sc-stage-doors {
+  position: relative;
+  width: 100%;
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 18px 0 26px;
+  transition: background 0.35s ease;
+}
+
+.sc-door-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sc-door-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.sc-door-strip-img {
+  height: 148px;
+  width: auto;
+  max-width: none;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  display: block;
+}
+
+.sc-door-skyline {
+  height: 184px;
+  align-items: flex-start;
+  overflow-y: hidden;
+}
+
+.sc-skyline-img {
+  height: 290px;
+  width: auto;
+  max-width: none;
+  border-radius: 10px;
+  display: block;
+}
+
+.sc-door-hint {
+  position: absolute;
+  bottom: 7px;
+  left: 12px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+/* 6. Train Interiors Carousel */
+.sc-stage-train {
+  aspect-ratio: 16 / 10.5;
+  background: #0c0d11;
+}
+
+.sc-train-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.42s var(--smooth-ease);
+  will-change: transform;
+}
+
+.sc-train-slide {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+}
+
+.sc-train-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.sc-train-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.sc-train-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* 7. FAQ Accordion */
+.sc-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sc-faq-card {
+  border-radius: 16px;
+  background: var(--glass-bg-inner);
+  overflow: hidden;
+}
+
+.sc-faq-btn {
+  width: 100%;
+  background: transparent;
+  padding: 12px 13px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.sc-faq-chev {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  transition: transform 0.22s var(--smooth-ease);
+}
+
+.sc-faq-chev.open {
+  transform: rotate(180deg);
+}
+
+.sc-faq-ans {
+  margin: 0;
+  padding: 0 13px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* 8. Monumental Author & ХАРКІВ Wordmark Footer */
+.sc-footer-card {
+  border-radius: 26px;
+  overflow: hidden;
+  background: #0a0b0f;
+  color: #f4f6f9;
+  padding: 18px 16px 0;
+  box-shadow: var(--glass-specular), var(--glass-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sc-author-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.sc-f-k {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(197, 209, 221, 0.56);
+  margin-bottom: 3px;
+}
+
+.sc-f-v {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.sc-f-s {
+  font-size: 11px;
+  line-height: 1.35;
+  color: rgba(197, 209, 221, 0.68);
+  margin-top: 2px;
+}
+
+.sc-social-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sc-social-pill {
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.14s ease, background-color 0.15s ease;
+}
+
+.sc-social-pill:active {
+  transform: scale(0.95);
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sc-wordmark {
+  font-size: clamp(54px, 19vw, 86px);
+  font-weight: 800;
+  line-height: 0.84;
+  letter-spacing: -0.05em;
+  text-align: center;
+  padding: 6px 0 8px;
+  background: linear-gradient(180deg, rgba(244, 246, 249, 0.9) 0%, rgba(244, 246, 249, 0.16) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  user-select: none;
+}
+
+.sc-horizon-tri {
+  margin: 0 -16px;
+  height: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* 9. App Settings Card */
+.sc-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.sc-settings-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sc-setting-label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+
+.sc-source-note {
+  padding-top: 10px;
+  border-top: 1px solid var(--divider-subtle);
+  font-size: 11.5px;
+  line-height: 1.48;
+  color: var(--text-secondary);
+}
+
+.sc-source-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.sc-source-note p {
+  margin: 0;
+}
+
+/* Fullscreen Lightbox */
+.sc-lb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 9, 12, 0.94);
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sc-lb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.sc-lb-title {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-lb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sc-lb-btn {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.sc-lb-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sc-lb-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sc-lb-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  transition: width 0.26s var(--smooth-ease);
+}
+
+.sc-lb-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+}
+
+.sc-lb-hint {
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.65);
+  flex-shrink: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vmap-route-stroke,
   .vmap-sync-reveal,

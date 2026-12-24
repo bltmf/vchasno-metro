@@ -250,7 +250,11 @@ export function App() {
               />
             </div>
             <div className="brand-title">
-              {activeTab === 'map' ? 'Схема метро' : 'Вчасно'}
+              {activeTab === 'map'
+                ? 'Схема метро'
+                : activeTab === 'about'
+                  ? 'Про проєкт'
+                  : 'Вчасно'}
             </div>
           </div>
 
