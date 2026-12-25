@@ -126,7 +126,70 @@ input {
   display: flex;
   flex-direction: column;
   padding-top: var(--app-safe-top);
-  padding-bottom: calc(96px + var(--app-safe-bottom));
+  padding-bottom: calc(108px + var(--app-safe-bottom));
+}
+
+/* Progressive frosted blur + fade veils under top Telegram controls & bottom nav/system bar */
+.chrome-fade-top,
+.chrome-fade-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 24;
+  pointer-events: none;
+  --veil-rgb: 238, 237, 224;
+}
+
+[data-theme='dark'] .chrome-fade-top,
+[data-theme='dark'] .chrome-fade-bottom {
+  --veil-rgb: 27, 27, 31;
+}
+
+[data-tab='about'] .chrome-fade-top,
+[data-tab='about'] .chrome-fade-bottom {
+  --veil-rgb: 5, 6, 7;
+}
+
+.chrome-fade-top {
+  top: 0;
+  height: calc(var(--app-safe-top) + 18px);
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--veil-rgb), 0.96) 0%,
+    rgba(var(--veil-rgb), 0.8) 58%,
+    rgba(var(--veil-rgb), 0) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+}
+
+/* Only show top veil when there's actual top safe area (Fullscreen / notch) */
+[data-fullscreen='false'] .chrome-fade-top {
+  height: max(0px, var(--app-safe-top));
+}
+
+.chrome-fade-bottom {
+  bottom: 0;
+  height: calc(96px + var(--app-safe-bottom));
+  background: linear-gradient(
+    to top,
+    rgba(var(--veil-rgb), 0.98) 0%,
+    rgba(var(--veil-rgb), 0.94) calc(var(--app-safe-bottom) + 18px),
+    rgba(var(--veil-rgb), 0.72) calc(var(--app-safe-bottom) + 58px),
+    rgba(var(--veil-rgb), 0) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-mask-image: linear-gradient(to top, #000 58%, transparent 100%);
+  mask-image: linear-gradient(to top, #000 58%, transparent 100%);
+  transition: opacity 0.18s ease;
+}
+
+.chrome-fade-bottom.hidden,
+[data-tab='map'] .chrome-fade-bottom {
+  opacity: 0;
 }
 
 .app-shell.keyboard-open {
@@ -1460,7 +1523,7 @@ input {
 }
 
 .vmap-standalone {
-  margin: -6px -10px -30px;
+  margin: -6px -10px -42px;
   height: calc(var(--app-vh, 100dvh) - 148px - var(--app-safe-top) - var(--app-safe-bottom));
   min-height: 360px;
   display: flex;

@@ -226,7 +226,9 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <div className="ambient-bg" aria-hidden="true" />
 
-      <div className={`app-shell ${keyboardOpen ? 'keyboard-open' : ''}`}>
+      <div className={`app-shell ${keyboardOpen ? 'keyboard-open' : ''}`} data-tab={activeTab}>
+        {/* Top frosted gradient veil behind Telegram status bar & Fullscreen floating controls */}
+        <div className="chrome-fade-top" aria-hidden="true" />
         <header className="app-header">
           <div className="brand">
             <div className="brand-mark" aria-hidden="true">
@@ -304,6 +306,12 @@ export function App() {
             </motion.div>
           </AnimatePresence>
         </main>
+
+        {/* Bottom frosted gradient veil behind bottom-nav AND phone 3-button / gesture nav bar */}
+        <div
+          className={`chrome-fade-bottom ${keyboardOpen ? 'hidden' : ''}`}
+          aria-hidden="true"
+        />
 
         <nav
           className={`bottom-nav ${keyboardOpen ? 'hidden' : ''}`}

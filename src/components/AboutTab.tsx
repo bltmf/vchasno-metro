@@ -157,10 +157,10 @@ const LOBBY_CHAPTERS = [
   },
   {
     tab: 'Нижня панель',
-    transform: 'scale(1.62) translate(0%, -31%)',
+    transform: 'scale(1.56) translate(16%, -17%)',
     muted: 'Нижня панель:',
-    bright: 'легенда, контакти та QR.',
-    text: 'Уся службова навігація згрупована внизу стенду: умовні позначення пересадок, інклюзивності й терміналів, графік роботи 5:30–22:00, контакти метрополітену та QR-код актуального розкладу руху.',
+    bright: 'легенда та контакти.',
+    text: 'Уся службова навігація згрупована внизу стенду: умовні позначення пересадок, інклюзивності й терміналів, графік роботи 5:30–22:00 та контакти метрополітену.',
   },
 ];
 
@@ -203,19 +203,19 @@ const TRAIN_SLIDES = [
   {
     tab: 'Лінія 1 · Еж3',
     color: '#D32C33',
-    label: 'Холодногірсько-Заводська лінія · Вагон Еж3',
+    label: 'Холодногірсько-Заводська · Еж3',
     src: `${BASE}car-ezh3.webp`,
   },
   {
     tab: 'Лінія 2 · 81-7036',
     color: '#0D79AF',
-    label: 'Салтівська лінія · Вагон 81-7036',
+    label: 'Салтівська · 81-7036',
     src: `${BASE}car-817036.webp`,
   },
   {
     tab: 'Лінія 3 · 81-718.2',
     color: '#00914D',
-    label: 'Олексіївська лінія · Вагон 81-718.2',
+    label: 'Олексіївська · 81-718.2',
     src: `${BASE}car-817182.webp`,
   },
 ];
@@ -456,16 +456,6 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
       <section className="kh-intro-slide" aria-label="Про бота та мінідодаток Вчасно">
         <div className="kh-intro-glow" aria-hidden="true" />
         <div className="kh-frame">
-          <div className="kh-intro-brand">
-            <div className="kh-intro-logo">
-              <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Вчасно" />
-            </div>
-            <div className="kh-intro-tag">
-              <span className="kh-intro-name">Вчасно · @vchasno_khmetro_bot</span>
-              <span className="kh-intro-sub">Telegram Mini App · Харківський метрополітен</span>
-            </div>
-          </div>
-
           <h1 className="kh-display">
             <span className="kh-muted">Розумний планувальник</span>
             <br />
@@ -1087,7 +1077,7 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
             <div>
               <div className="kh-f-k">Інструменти</div>
               <div className="kh-f-v">Illustrator · Photoshop</div>
-              <div className="kh-f-s">Figma · Montserrat</div>
+              <div className="kh-f-s">Шрифт Montserrat</div>
             </div>
             <div>
               <div className="kh-f-k">Портфоліо</div>
@@ -1104,24 +1094,15 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
               <div className="kh-f-s">be.net/bl-tmf</div>
             </div>
             <div>
-              <div className="kh-f-k">Зв’язок</div>
+              <div className="kh-f-k">GitHub</div>
               <div className="kh-f-v">
                 <a
                   className="kh-f-link"
-                  href="https://www.instagram.com/bl.tmf/"
+                  href="https://github.com/bltmf"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  @bl.tmf
-                </a>{' '}
-                ·{' '}
-                <a
-                  className="kh-f-link"
-                  href="https://t.me/BLTMF"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Telegram
+                  github.com/bltmf
                 </a>
               </div>
               <div className="kh-f-s">Харків, Україна · 2026</div>
