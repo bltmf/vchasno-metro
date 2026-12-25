@@ -1,0 +1,124 @@
+import { DurableObject } from 'cloudflare:workers';
+import { sendTelegramMessage } from './telegram.js';
+import { formatFirstReminder, formatMainReminder } from './reminder-text.js';
+
+// Workers Free allows 50 outgoing requests per invocation
+const BATCH_SIZE = 40;
+const RETRY_DELAY_MS = 20_000;
+const MAX_ACTIVE_PER_CHAT = 20;
+
+/** Telegram will never accept this chat: bot blocked, not started or chat deleted. */
+export function isPermanentFailure(res) {
+  return res.error_code === 400 || res.error_code === 403;
+}
+
+/** Single strongly consistent queue: one alarm is always set to the nearest reminder. */
+export class ReminderQueue extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS reminders (
+        id TEXT PRIMARY KEY,
+        chat_id INTEGER NOT NULL,
+        trip_key TEXT NOT NULL,
+        next_at INTEGER NOT NULL,
+        payload TEXT NOT NULL,
+        UNIQUE (chat_id, trip_key)
+      );
+      CREATE INDEX IF NOT EXISTS reminders_next_at ON reminders (next_at);
+    `);
+  }
+
+  /** Stores a reminder, replacing the previous one for the same trip. Returns false when the chat is over its limit. */
+  async add(record) {
+    const { others } = this.sql
+      .exec(
+        'SELECT COUNT(*) AS others FROM reminders WHERE chat_id = ? AND trip_key <> ?',
+        record.chatId,
+        record.tripKey
+      )
+      .one();
+    if (others >= MAX_ACTIVE_PER_CHAT) return false;
+    this.insert(record);
+    await this.scheduleNext();
+    return true;
+  }
+
+  async importAll(records) {
+    for (const record of records) this.insert(record);
+    await this.scheduleNext();
+  }
+
+  async remove(id, chatId) {
+    this.sql.exec('DELETE FROM reminders WHERE id = ? AND chat_id = ?', id, chatId);
+    await this.scheduleNext();
+  }
+
+  count() {
+    return this.sql.exec('SELECT COUNT(*) AS n FROM reminders').one().n;
+  }
+
+  insert(record) {
+    this.sql.exec(
+      'INSERT OR REPLACE INTO reminders (id, chat_id, trip_key, next_at, payload) VALUES (?, ?, ?, ?, ?)',
+      record.id,
+      record.chatId,
+      record.tripKey,
+      record.firstAtMs ?? record.mainAtMs,
+      JSON.stringify(record)
+    );
+  }
+
+  async scheduleNext() {
+    const { next } = this.sql.exec('SELECT MIN(next_at) AS next FROM reminders').one();
+    if (next === null) await this.ctx.storage.deleteAlarm();
+    else await this.ctx.storage.setAlarm(Math.max(next, Date.now()));
+  }
+
+  async alarm() {
+    const due = this.sql
+      .exec(
+        'SELECT payload FROM reminders WHERE next_at <= ? ORDER BY next_at LIMIT ?',
+        Date.now(),
+        BATCH_SIZE
+      )
+      .toArray();
+    for (const { payload } of due) await this.deliver(JSON.parse(payload));
+    await this.scheduleNext();
+  }
+
+  async deliver(record) {
+    const now = Date.now();
+    if (now >= record.anchorAtMs) {
+      this.delete(record.id);
+      return;
+    }
+
+    const isFirst = record.firstAtMs !== null && now < record.mainAtMs;
+    const res = await sendTelegramMessage(
+      this.env.BOT_TOKEN,
+      record.chatId,
+      isFirst ? formatFirstReminder(record) : formatMainReminder(record)
+    );
+
+    if (res.ok) {
+      if (isFirst) this.moveTo(record.id, record.mainAtMs);
+      else this.delete(record.id);
+    } else if (isPermanentFailure(res)) {
+      this.delete(record.id);
+    } else {
+      const delayMs = Math.max(RETRY_DELAY_MS, (res.parameters?.retry_after ?? 0) * 1000);
+      const retryAt = Date.now() + delayMs;
+      this.moveTo(record.id, isFirst ? Math.min(retryAt, record.mainAtMs) : retryAt);
+    }
+  }
+
+  delete(id) {
+    this.sql.exec('DELETE FROM reminders WHERE id = ?', id);
+  }
+
+  moveTo(id, nextAt) {
+    this.sql.exec('UPDATE reminders SET next_at = ? WHERE id = ?', nextAt, id);
+  }
+}

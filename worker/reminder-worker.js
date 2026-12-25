@@ -1,14 +1,22 @@
 /**
  * Cloudflare Worker for @vchasno_khmetro_bot:
  *  - POST /api/reminders  -> schedule single or double (+5 min) trip reminders from Mini App
+ *  - POST /api/reminders/cancel -> cancel a scheduled reminder
  *  - POST /webhook        -> Telegram bot webhook (/start, /bug report flow, admin /reply /test /stats /broadcast)
- *  - Cron (* * * * *)     -> deliver due trip reminders in Telegram chat 24/7
+ *  - ReminderQueue        -> Durable Object that delivers due reminders by alarm
+ *  - Cron (every 5 min)   -> move reminders left in KV by older versions into ReminderQueue
  *
  * Secrets (stored securely via `wrangler secret put`, NEVER in Git):
  *  - BOT_TOKEN
  *  - WEBHOOK_SECRET
  *  - ADMIN_CHAT_ID
  */
+
+import { ReminderQueue, isPermanentFailure } from './reminder-queue.js';
+import { formatConfirmation } from './reminder-text.js';
+import { escapeHtml, sendTelegramMessage, tgApi } from './telegram.js';
+
+export { ReminderQueue };
 
 const MINI_APP_URL = 'https://bltmf.github.io/vchasno-metro/';
 
@@ -18,19 +26,19 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
+const USER_REFRESH_MS = 24 * 60 * 60 * 1000;
+// Reading a KV value takes one operation, and an invocation may use 1000 in total
+const LEGACY_BATCH = 300;
+
+function jsonResponse(status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 
-function formatKyivClock(ms) {
-  return new Intl.DateTimeFormat('uk-UA', {
-    timeZone: 'Europe/Kyiv',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(ms));
+function getQueue(env) {
+  return env.REMINDER_QUEUE.get(env.REMINDER_QUEUE.idFromName('main'));
 }
 
 async function verifyTelegramInitData(initData, botToken) {
@@ -76,26 +84,10 @@ async function verifyTelegramInitData(initData, botToken) {
   }
 }
 
-async function tgApi(botToken, method, payload) {
-  const res = await fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return res.json().catch(() => ({ ok: false }));
-}
-
-async function sendTelegramMessage(botToken, chatId, text, extra = {}) {
-  return tgApi(botToken, 'sendMessage', {
-    chat_id: chatId,
-    text,
-    parse_mode: 'HTML',
-    ...extra,
-  });
-}
-
+/** Best effort: exhausted KV write limits must not block replies or reminders. */
 async function trackUser(env, from) {
   if (!from?.id) return;
+  const key = `user:${from.id}`;
   const rec = {
     id: from.id,
     username: from.username || null,
@@ -103,7 +95,13 @@ async function trackUser(env, from) {
     lastName: from.last_name || '',
     seenAt: Date.now(),
   };
-  await env.REMINDERS_KV.put(`user:${from.id}`, JSON.stringify(rec));
+  try {
+    const known = await env.REMINDERS_KV.get(key, 'json');
+    if (known && rec.seenAt - known.seenAt < USER_REFRESH_MS) return;
+    await env.REMINDERS_KV.put(key, JSON.stringify(rec));
+  } catch (err) {
+    console.error('trackUser failed:', err);
+  }
 }
 
 async function startBugFlow(env, chatId, userId) {
@@ -247,14 +245,14 @@ async function handleWebhookUpdate(update, env) {
   }
 
   if (isAdmin && text === '/stats') {
-    const [users, rems] = await Promise.all([
+    const [users, queued] = await Promise.all([
       env.REMINDERS_KV.list({ prefix: 'user:' }),
-      env.REMINDERS_KV.list({ prefix: 'rem:' }),
+      getQueue(env).count(),
     ]);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.keys.length}</b>\n• Активних нагадувань у черзі: <b>${rems.keys.length}</b>`
+      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.keys.length}</b>\n• Активних нагадувань у черзі: <b>${queued}</b>`
     );
     return;
   }
@@ -333,6 +331,84 @@ async function handleWebhookUpdate(update, env) {
   );
 }
 
+async function createReminder(body, user, env) {
+  const now = Date.now();
+  const mainAtMs = Number(body.mainAtMs);
+  const firstAtMs = Number(body.firstAtMs);
+  if (!Number.isFinite(mainAtMs) || mainAtMs < now - 30_000) {
+    return jsonResponse(400, { ok: false, error: 'in_past' });
+  }
+
+  const fromName = String(body.fromName || '');
+  const toName = String(body.toName || '');
+  const leadMin = Number(body.leadMin) || 15;
+  const anchorAtMs = mainAtMs + leadMin * 60_000;
+  const record = {
+    id: crypto.randomUUID(),
+    chatId: user.id,
+    tripKey: `${fromName}|${toName}|${anchorAtMs}`,
+    fromName,
+    toName,
+    boardStation: String(body.boardStation || fromName),
+    boardTime: String(body.boardTime || ''),
+    arriveTime: String(body.arriveTime || ''),
+    lobbyCloses: Boolean(body.lobbyCloses),
+    leadMin,
+    anchorAtMs,
+    firstAtMs: firstAtMs > now && firstAtMs < mainAtMs ? firstAtMs : null,
+    mainAtMs,
+  };
+
+  const queue = getQueue(env);
+  if (!(await queue.add(record))) {
+    return jsonResponse(429, { ok: false, error: 'too_many' });
+  }
+
+  const sent = await sendTelegramMessage(env.BOT_TOKEN, user.id, formatConfirmation(record));
+  if (isPermanentFailure(sent)) {
+    await queue.remove(record.id, user.id);
+    return jsonResponse(409, { ok: false, error: 'cannot_message' });
+  }
+  return jsonResponse(200, { ok: true, id: record.id });
+}
+
+async function handleReminderApi(request, env, action) {
+  try {
+    const body = await request.json();
+    const user = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
+    if (!user?.id) return jsonResponse(401, { ok: false, error: 'invalid_init_data' });
+
+    if (action === 'cancel') {
+      await getQueue(env).remove(String(body.id || ''), user.id);
+      return jsonResponse(200, { ok: true });
+    }
+
+    await trackUser(env, user);
+    return await createReminder(body, user, env);
+  } catch (err) {
+    console.error('Reminder API error:', err);
+    return jsonResponse(500, { ok: false, error: 'internal' });
+  }
+}
+
+function fromLegacyRecord(key, r) {
+  return {
+    id: key,
+    chatId: r.chatId,
+    tripKey: key,
+    fromName: r.fromName,
+    toName: r.toName,
+    boardStation: r.fromName,
+    boardTime: r.boardTime,
+    arriveTime: r.arriveTime,
+    lobbyCloses: false,
+    leadMin: r.leadMin,
+    anchorAtMs: r.mainAtMs + r.leadMin * 60_000,
+    firstAtMs: r.firstSent ? null : r.firstAtMs,
+    mainAtMs: r.mainAtMs,
+  };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === 'OPTIONS') {
@@ -356,127 +432,26 @@ export default {
       return new Response('OK', { status: 200 });
     }
 
-    // Mini App Trip Reminders API
     if (request.method === 'POST' && url.pathname === '/api/reminders') {
-      try {
-        const body = await request.json();
-        const user = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
-        if (!user?.id) {
-          return new Response(JSON.stringify({ ok: false, error: 'Invalid Telegram initData' }), {
-            status: 401,
-            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-          });
-        }
-
-        await trackUser(env, user);
-
-        const now = Date.now();
-        const mainAtMs = Number(body.mainAtMs);
-        const firstAtMs = body.firstAtMs ? Number(body.firstAtMs) : null;
-        if (!Number.isFinite(mainAtMs) || mainAtMs < now - 30_000) {
-          return new Response(
-            JSON.stringify({ ok: false, error: 'Reminder time is in the past' }),
-            {
-              status: 400,
-              headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-            }
-          );
-        }
-
-        const id = `${mainAtMs}-${crypto.randomUUID().slice(0, 8)}`;
-        const record = {
-          id,
-          chatId: user.id,
-          fromName: String(body.fromName || ''),
-          toName: String(body.toName || ''),
-          boardTime: String(body.boardTime || ''),
-          arriveTime: String(body.arriveTime || ''),
-          leadMin: Number(body.leadMin || 15),
-          firstAtMs: firstAtMs && firstAtMs > now ? firstAtMs : null,
-          firstSent: false,
-          mainAtMs,
-          mainSent: false,
-        };
-
-        await env.REMINDERS_KV.put(`rem:${id}`, JSON.stringify(record), {
-          expirationTtl: Math.max(3600, Math.ceil((mainAtMs - now) / 1000) + 7200),
-        });
-
-        const mainStr = formatKyivClock(mainAtMs);
-        const confirmLines = [
-          `✅ <b>Нагадування встановлено</b>`,
-          `Маршрут: <b>${escapeHtml(record.fromName)} → ${escapeHtml(
-            record.toName
-          )}</b> (поїзд о ${escapeHtml(record.boardTime)})`,
-        ];
-        if (record.firstAtMs) {
-          confirmLines.push(`• <b>${formatKyivClock(record.firstAtMs)}</b> — час збиратися (+5 хв)`);
-        }
-        confirmLines.push(
-          `• <b>${mainStr}</b> — час виходити (за ${record.leadMin} хв до посадки)`
-        );
-        await sendTelegramMessage(env.BOT_TOKEN, user.id, confirmLines.join('\n'));
-
-        return new Response(JSON.stringify({ ok: true, id }), {
-          status: 200,
-          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-        });
-      } catch (err) {
-        return new Response(JSON.stringify({ ok: false, error: String(err) }), {
-          status: 500,
-          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-        });
-      }
+      return handleReminderApi(request, env, 'create');
+    }
+    if (request.method === 'POST' && url.pathname === '/api/reminders/cancel') {
+      return handleReminderApi(request, env, 'cancel');
     }
 
     return new Response('Vchasno Reminder Worker', { status: 200, headers: CORS_HEADERS });
   },
 
   async scheduled(_event, env) {
-    const now = Date.now();
-    const list = await env.REMINDERS_KV.list({ prefix: 'rem:' });
+    const { keys } = await env.REMINDERS_KV.list({ prefix: 'rem:', limit: LEGACY_BATCH });
+    if (keys.length === 0) return;
 
-    for (const key of list.keys) {
-      const raw = await env.REMINDERS_KV.get(key.name);
-      if (!raw) continue;
-      const r = JSON.parse(raw);
-      let changed = false;
-
-      if (r.firstAtMs && !r.firstSent && now >= r.firstAtMs) {
-        await sendTelegramMessage(
-          env.BOT_TOKEN,
-          r.chatId,
-          `⏰ <b>Час збиратися!</b>\nЧерез 5 хв потрібно виходити на станцію <b>«${escapeHtml(
-            r.fromName
-          )}»</b>.\nПосадка на платформі о <b>${escapeHtml(r.boardTime)}</b> → «${escapeHtml(
-            r.toName
-          )}» (прибуття о ${escapeHtml(r.arriveTime)}).`
-        );
-        r.firstSent = true;
-        changed = true;
-      }
-
-      if (!r.mainSent && now >= r.mainAtMs) {
-        await sendTelegramMessage(
-          env.BOT_TOKEN,
-          r.chatId,
-          `🚇 <b>Час виходити!</b>\nПосадка на платформі <b>«${escapeHtml(
-            r.fromName
-          )}»</b> о <b>${escapeHtml(r.boardTime)}</b> (за ${
-            r.leadMin
-          } хв).\nМаршрут: ${escapeHtml(r.fromName)} → ${escapeHtml(
-            r.toName
-          )} (прибуття о ${escapeHtml(r.arriveTime)}).`
-        );
-        r.mainSent = true;
-        changed = true;
-      }
-
-      if (r.mainSent) {
-        await env.REMINDERS_KV.delete(key.name);
-      } else if (changed) {
-        await env.REMINDERS_KV.put(key.name, JSON.stringify(r), { expirationTtl: 7200 });
-      }
+    const records = [];
+    for (const { name } of keys) {
+      const legacy = await env.REMINDERS_KV.get(name, 'json');
+      if (legacy) records.push(fromLegacyRecord(name, legacy));
     }
+    await getQueue(env).importAll(records);
+    for (const { name } of keys) await env.REMINDERS_KV.delete(name);
   },
 };

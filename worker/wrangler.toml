@@ -3,8 +3,16 @@ main = "reminder-worker.js"
 compatibility_date = "2026-12-01"
 
 [triggers]
-crons = ["* * * * *"]
+crons = ["*/5 * * * *"]
 
 [[kv_namespaces]]
 binding = "REMINDERS_KV"
 id = "c54474b33a194d54b1411891a7e32611"
+
+[[durable_objects.bindings]]
+name = "REMINDER_QUEUE"
+class_name = "ReminderQueue"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ReminderQueue"]
