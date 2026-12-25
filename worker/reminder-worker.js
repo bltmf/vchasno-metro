@@ -27,6 +27,9 @@ const CORS_HEADERS = {
 };
 
 const USER_REFRESH_MS = 24 * 60 * 60 * 1000;
+const MAX_AUTH_AGE_SEC = 24 * 60 * 60;
+const MAX_BROADCAST_BATCH = 40;
+const MAX_TG_TEXT_LEN = 3900;
 // Reading a KV value takes one operation, and an invocation may use 1000 in total
 const LEGACY_BATCH = 300;
 
@@ -75,6 +78,18 @@ async function verifyTelegramInitData(initData, botToken) {
     .join('');
 
   if (computed !== hash) return null;
+
+  const authDate = Number(params.get('auth_date'));
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    !Number.isFinite(authDate) ||
+    authDate <= 0 ||
+    nowSec - authDate > MAX_AUTH_AGE_SEC ||
+    authDate - nowSec > 300
+  ) {
+    return null;
+  }
+
   const userRaw = params.get('user');
   if (!userRaw) return null;
   try {
@@ -102,6 +117,75 @@ async function trackUser(env, from) {
   } catch (err) {
     console.error('trackUser failed:', err);
   }
+}
+
+async function listAllUserKeys(kv) {
+  const keys = [];
+  let cursor;
+  for (let page = 0; page < 50; page++) {
+    const res = await kv.list({ prefix: 'user:', cursor });
+    keys.push(...res.keys);
+    if (res.list_complete || !res.cursor) break;
+    cursor = res.cursor;
+  }
+  return keys;
+}
+
+function splitEscapedChunks(rawText, maxLen) {
+  const chunks = [];
+  let current = '';
+  for (const ch of String(rawText || '')) {
+    const esc = escapeHtml(ch);
+    if (current.length + esc.length > maxLen) {
+      chunks.push(current);
+      current = esc;
+    } else {
+      current += esc;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+async function forwardBugReportToAdmin(env, adminId, msg, bodyText) {
+  if (!adminId) return true;
+  const userId = msg.from.id;
+  const senderName = escapeHtml(
+    [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'Користувач'
+  );
+  const handle = msg.from.username ? ` (@${escapeHtml(msg.from.username)})` : '';
+  const header = `🐞 <b>Новий баг-репорт · Вчасно</b>\nВід: <a href="tg://user?id=${userId}">${senderName}</a>${handle} · <code>${userId}</code>`;
+  const footer = `\n\n<i>Відповісти:</i> <code>/reply ${userId} текст</code>`;
+
+  const maxFirstBody = Math.max(500, MAX_TG_TEXT_LEN - header.length - footer.length - 8);
+  const chunks = bodyText ? splitEscapedChunks(bodyText, maxFirstBody) : [''];
+
+  const firstMsg = `${header}${chunks[0] ? `\n\n${chunks[0]}` : ''}${
+    chunks.length === 1 ? footer : ''
+  }`;
+  const firstRes = await sendTelegramMessage(env.BOT_TOKEN, adminId, firstMsg);
+  if (!firstRes.ok) return false;
+
+  for (let i = 1; i < chunks.length; i++) {
+    const isLast = i === chunks.length - 1;
+    const partRes = await sendTelegramMessage(
+      env.BOT_TOKEN,
+      adminId,
+      `${chunks[i]}${isLast ? footer : ''}`
+    );
+    if (!partRes.ok) return false;
+  }
+
+  if (msg.photo || msg.document || msg.video || msg.voice) {
+    const copyRes = await tgApi(env.BOT_TOKEN, 'copyMessage', {
+      chat_id: adminId,
+      from_chat_id: msg.chat.id,
+      message_id: msg.message_id,
+    });
+    if (!copyRes.ok) return false;
+  }
+
+  return true;
 }
 
 async function startBugFlow(env, chatId, userId) {
@@ -189,23 +273,13 @@ async function handleWebhookUpdate(update, env) {
     }
     // Immediate single-line bug report
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
-    if (adminId) {
-      const senderName = escapeHtml(
-        [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'Користувач'
-      );
-      const handle = msg.from.username ? ` (@${escapeHtml(msg.from.username)})` : '';
-      await sendTelegramMessage(
-        env.BOT_TOKEN,
-        adminId,
-        `🐞 <b>Новий баг-репорт · Вчасно</b>\nВід: <a href="tg://user?id=${userId}">${senderName}</a>${handle} · <code>${userId}</code>\n\n${escapeHtml(
-          inlineReport
-        )}\n\n<i>Відповісти:</i> <code>/reply ${userId} текст</code>`
-      );
-    }
+    const delivered = await forwardBugReportToAdmin(env, adminId, msg, inlineReport);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
+      delivered
+        ? '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
+        : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз трохи згодом.'
     );
     return;
   }
@@ -246,33 +320,47 @@ async function handleWebhookUpdate(update, env) {
 
   if (isAdmin && text === '/stats') {
     const [users, queued] = await Promise.all([
-      env.REMINDERS_KV.list({ prefix: 'user:' }),
+      listAllUserKeys(env.REMINDERS_KV),
       getQueue(env).count(),
     ]);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.keys.length}</b>\n• Активних нагадувань у черзі: <b>${queued}</b>`
+      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.length}</b>\n• Активних нагадувань у черзі: <b>${queued}</b>`
     );
     return;
   }
 
   if (isAdmin && text.startsWith('/broadcast ')) {
-    const body = text.slice(11).trim();
-    if (!body) return;
-    const users = await env.REMINDERS_KV.list({ prefix: 'user:' });
+    let raw = text.slice(11).trim();
+    let offset = 0;
+    const offsetMatch = raw.match(/^--offset=(\d+)\s+([\s\S]+)$/);
+    if (offsetMatch) {
+      offset = Number(offsetMatch[1]);
+      raw = offsetMatch[2].trim();
+    }
+    if (!raw) return;
+
+    const users = await listAllUserKeys(env.REMINDERS_KV);
+    const slice = users.slice(offset, offset + MAX_BROADCAST_BATCH);
     let sent = 0;
     let failed = 0;
-    for (const k of users.keys) {
+    for (const k of slice) {
       const uid = k.name.slice(5);
-      const r = await sendTelegramMessage(env.BOT_TOKEN, uid, escapeHtml(body));
+      const r = await sendTelegramMessage(env.BOT_TOKEN, uid, escapeHtml(raw));
       if (r.ok) sent++;
       else failed++;
     }
+    const nextOffset = offset + slice.length;
+    const remaining = users.length - nextOffset;
+    const tail =
+      remaining > 0
+        ? `\nЗалишилось: <b>${remaining}</b>. Наступна порція:\n<code>/broadcast --offset=${nextOffset} ${escapeHtml(raw)}</code>`
+        : '';
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `📣 Розсилку завершено: доставлено <b>${sent}</b>, помилок <b>${failed}</b>.`
+      `📣 Розсилку (${offset + 1}–${nextOffset} із ${users.length}) завершено: доставлено <b>${sent}</b>, помилок <b>${failed}</b>.${tail}`
     );
     return;
   }
@@ -281,36 +369,14 @@ async function handleWebhookUpdate(update, env) {
   const bugState = await env.REMINDERS_KV.get(`bugstate:${userId}`);
   if (bugState === 'awaiting') {
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
-
-    if (adminId) {
-      const senderName = escapeHtml(
-        [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'Користувач'
-      );
-      const handle = msg.from.username ? ` (@${escapeHtml(msg.from.username)})` : '';
-      const bodyText = msg.text || msg.caption || '';
-
-      await sendTelegramMessage(
-        env.BOT_TOKEN,
-        adminId,
-        `🐞 <b>Новий баг-репорт · Вчасно</b>\nВід: <a href="tg://user?id=${userId}">${senderName}</a>${handle} · <code>${userId}</code>${
-          bodyText ? `\n\n${escapeHtml(bodyText)}` : ''
-        }\n\n<i>Відповісти:</i> <code>/reply ${userId} текст</code>`
-      );
-
-      // If user attached a screenshot/photo/video/document, copy it right below the header
-      if (msg.photo || msg.document || msg.video || msg.voice) {
-        await tgApi(env.BOT_TOKEN, 'copyMessage', {
-          chat_id: adminId,
-          from_chat_id: chatId,
-          message_id: msg.message_id,
-        });
-      }
-    }
-
+    const bodyText = msg.text || msg.caption || '';
+    const delivered = await forwardBugReportToAdmin(env, adminId, msg, bodyText);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
+      delivered
+        ? '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
+        : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз командою /bug.'
     );
     return;
   }

@@ -31,29 +31,74 @@ function getTodayDate(): Date {
   return new Date(n.getFullYear(), n.getMonth(), n.getDate());
 }
 
+function addDays(base: Date, days: number): Date {
+  const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
 function dateToISO(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
     d.getDate()
   ).padStart(2, '0')}`;
 }
 
-function parseISOOrToday(iso?: string): Date {
-  const today = getTodayDate();
-  if (!iso) return today;
+function parseISOOrNull(iso?: string): Date | null {
+  if (!iso) return null;
   const parts = iso.split('-').map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return today;
-  const parsed = new Date(parts[0], parts[1] - 1, parts[2]);
-  return parsed < today ? today : parsed;
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+  return new Date(parts[0], parts[1] - 1, parts[2]);
 }
 
-function getDefaultTargetTime(): string {
+function parseClockMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+/** Smart Kyiv-aware initial date & time so late-evening opens default to tomorrow morning instead of past trains. */
+function getSmartDefaultDateTime(): { selectedDate: Date; targetTime: string } {
   const now = kyivNow();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const total = now.getHours() * 60 + now.getMinutes();
-  if (total >= 5 * 60 + 30 && total <= 20 * 60 + 45) {
-    const rounded = Math.ceil((total + 45) / 5) * 5;
-    return formatMin(rounded);
+
+  if (total >= 21 * 60 + 40) {
+    return { selectedDate: addDays(today, 1), targetTime: '09:00' };
   }
-  return '09:00';
+  if (total >= 20 * 60 + 45) {
+    const capped = Math.min(22 * 60, Math.ceil((total + 35) / 5) * 5);
+    return { selectedDate: today, targetTime: formatMin(capped) };
+  }
+  if (total >= 5 * 60 + 30) {
+    const rounded = Math.ceil((total + 45) / 5) * 5;
+    return { selectedDate: today, targetTime: formatMin(rounded) };
+  }
+  return { selectedDate: today, targetTime: '09:00' };
+}
+
+function resolvePersistedDateTime(
+  dateISO?: string,
+  targetTime?: string
+): { selectedDate: Date; targetTime: string } {
+  const fallback = getSmartDefaultDateTime();
+  const parsed = parseISOOrNull(dateISO);
+  if (!parsed) return fallback;
+
+  const now = kyivNow();
+  const today = getTodayDate();
+  if (parsed < today) return fallback;
+
+  const validTime =
+    typeof targetTime === 'string' && /^\d{2}:\d{2}$/.test(targetTime) ? targetTime : null;
+  if (!validTime) return { selectedDate: parsed, targetTime: fallback.targetTime };
+
+  const isToday = parsed.getTime() === today.getTime();
+  if (isToday) {
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    if (parseClockMinutes(validTime) < nowMin - 5) {
+      return fallback;
+    }
+  }
+  return { selectedDate: parsed, targetTime: validTime };
 }
 
 function readInitialPlanSync(): {
@@ -67,26 +112,25 @@ function readInitialPlanSync(): {
     const raw = localStorage.getItem('vchasno_plan_state');
     if (raw) {
       const p = JSON.parse(raw) as Partial<PersistedPlanState>;
+      const dt = resolvePersistedDateTime(p.dateISO, p.targetTime);
       return {
         fromId: typeof p.fromId === 'string' ? p.fromId : null,
         toId: typeof p.toId === 'string' ? p.toId : null,
         timeMode: p.timeMode === 'departAt' ? 'departAt' : 'arriveBy',
-        targetTime:
-          typeof p.targetTime === 'string' && /^\d{2}:\d{2}$/.test(p.targetTime)
-            ? p.targetTime
-            : getDefaultTargetTime(),
-        selectedDate: parseISOOrToday(p.dateISO),
+        targetTime: dt.targetTime,
+        selectedDate: dt.selectedDate,
       };
     }
   } catch {
     // Ignore corrupt localStorage
   }
+  const dt = getSmartDefaultDateTime();
   return {
     fromId: null,
     toId: null,
     timeMode: 'arriveBy',
-    targetTime: getDefaultTargetTime(),
-    selectedDate: getTodayDate(),
+    targetTime: dt.targetTime,
+    selectedDate: dt.selectedDate,
   };
 }
 
@@ -137,7 +181,22 @@ export function App() {
     return getSystemColorScheme();
   });
   const [scheduleData, setScheduleData] = useState<ScheduleData | null>(null);
+  const [scheduleError, setScheduleError] = useState<boolean>(false);
   const [keyboardOpen, setKeyboardOpen] = useState<boolean>(false);
+
+  const loadSchedule = useCallback(() => {
+    setScheduleError(false);
+    fetch(`${import.meta.env.BASE_URL}data/schedule.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((d: ScheduleData) => setScheduleData(d))
+      .catch((err) => {
+        console.error('Failed to load schedule.json', err);
+        setScheduleError(true);
+      });
+  }, []);
 
   const dayType: DayType = dayTypeFromDate(selectedDate);
 
@@ -171,24 +230,20 @@ export function App() {
         if (typeof p.fromId === 'string' || p.fromId === null) setFromId(p.fromId ?? null);
         if (typeof p.toId === 'string' || p.toId === null) setToId(p.toId ?? null);
         if (p.timeMode === 'departAt' || p.timeMode === 'arriveBy') setTimeMode(p.timeMode);
-        if (typeof p.targetTime === 'string' && /^\d{2}:\d{2}$/.test(p.targetTime)) {
-          setTargetTime(p.targetTime);
-        }
-        if (p.dateISO) setSelectedDate(parseISOOrToday(p.dateISO));
+        const dt = resolvePersistedDateTime(p.dateISO, p.targetTime);
+        setSelectedDate(dt.selectedDate);
+        setTargetTime(dt.targetTime);
       } catch {
         // Ignore
       }
     });
 
-    fetch(`${import.meta.env.BASE_URL}data/schedule.json`)
-      .then((r) => r.json())
-      .then((d: ScheduleData) => setScheduleData(d))
-      .catch((err) => console.error('Failed to load schedule.json', err));
+    loadSchedule();
 
     return () => {
       unbindSafeAreas();
     };
-  }, []);
+  }, [loadSchedule]);
 
   // Persist planner state to localStorage + Telegram CloudStorage whenever it changes
   useEffect(() => {
@@ -227,6 +282,15 @@ export function App() {
   const handleChangeTimeModeAndValue = useCallback((mode: TimeMode, time: string) => {
     setTimeMode(mode);
     setTargetTime(time);
+  }, []);
+
+  const handleResetPlan = useCallback(() => {
+    const dt = getSmartDefaultDateTime();
+    setFromId(null);
+    setToId(null);
+    setTimeMode('arriveBy');
+    setSelectedDate(dt.selectedDate);
+    setTargetTime(dt.targetTime);
   }, []);
 
   const ThemeIcon = themeMode === 'light' ? Sun : Moon;
@@ -293,8 +357,33 @@ export function App() {
                     timeMode={timeMode}
                     targetTime={targetTime}
                     onChangeTimeModeAndValue={handleChangeTimeModeAndValue}
+                    onResetPlan={handleResetPlan}
                     onKeyboardOpenChange={setKeyboardOpen}
                   />
+                ) : scheduleError ? (
+                  <div
+                    className="glass-card"
+                    style={{
+                      textAlign: 'center',
+                      color: 'var(--text-secondary)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 12,
+                    }}
+                  >
+                    <div>Не вдалося завантажити розклад. Перевірте інтернет-з’єднання.</div>
+                    <button
+                      type="button"
+                      className="chip-btn active"
+                      onClick={() => {
+                        hapticSelect();
+                        loadSchedule();
+                      }}
+                    >
+                      Спробувати ще раз
+                    </button>
+                  </div>
                 ) : (
                   <div
                     className="glass-card"

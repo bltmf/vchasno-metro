@@ -13,10 +13,14 @@ import { kyivNow } from '../lib/kyivTime';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
 import { IosTimeWheel } from './IosTimeWheel';
 
-interface DateTimeBlockProps {
+interface DateSelectorProps {
   selectedDate: Date;
   onChangeDate: (date: Date) => void;
   dayType: DayType;
+}
+
+interface TimeModeCardProps {
+  selectedDate: Date;
   timeMode: TimeMode;
   targetTime: string;
   onChangeTimeModeAndValue: (mode: TimeMode, time: string) => void;
@@ -84,93 +88,18 @@ function toHHMM(hour: number, minute: number): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-export function DateTimeBlock({
-  selectedDate,
-  onChangeDate,
-  dayType,
-  timeMode,
-  targetTime,
-  onChangeTimeModeAndValue,
-}: DateTimeBlockProps) {
+export function DateSelector({ selectedDate, onChangeDate, dayType }: DateSelectorProps) {
   const today = stripTime(kyivNow());
-  const isToday = isSameDay(selectedDate, today);
 
   const [calOpen, setCalOpen] = useState(false);
   const [viewMonth, setViewMonth] = useState<Date>(
     new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1)
   );
 
-  const [timeExpanded, setTimeExpanded] = useState(false);
-  // Live wheel display while scrolling so route card below doesn't flicker mid-spin
-  const [liveTime, setLiveTime] = useState(targetTime);
-
-  const timeCardRef = useRef<HTMLDivElement | null>(null);
-  const liveTimeRef = useRef(targetTime);
-
-  useEffect(() => {
-    setLiveTime(targetTime);
-    liveTimeRef.current = targetTime;
-  }, [targetTime]);
-
-  useEffect(() => {
-    if (!timeExpanded) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (timeCardRef.current && !timeCardRef.current.contains(e.target as Node)) {
-        onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
-        setTimeExpanded(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [timeExpanded, timeMode, onChangeTimeModeAndValue]);
-
-  const { hour: wheelHour, minute: wheelMinute } = parseHHMM(liveTime);
-
   const openCalendar = () => {
     hapticSelect();
-    setTimeExpanded(false);
     setViewMonth(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
     setCalOpen(true);
-  };
-
-  const handleHalfClick = (mode: TimeMode) => {
-    hapticSelect();
-    if (mode === timeMode) {
-      if (timeExpanded) {
-        onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
-        setTimeExpanded(false);
-      } else {
-        setTimeExpanded(true);
-      }
-      return;
-    }
-
-    let nextTime = liveTimeRef.current;
-    if (mode === 'departAt' && isToday) {
-      const n = kyivNow();
-      if (n.getHours() < 22) {
-        nextTime = toHHMM(n.getHours(), n.getMinutes());
-      }
-    }
-    setLiveTime(nextTime);
-    liveTimeRef.current = nextTime;
-    onChangeTimeModeAndValue(mode, nextTime);
-    setTimeExpanded(true);
-  };
-
-  const handleNowClick = () => {
-    hapticImpact('light');
-    const n = kyivNow();
-    const nowStr = toHHMM(n.getHours(), n.getMinutes());
-    setLiveTime(nowStr);
-    liveTimeRef.current = nowStr;
-    onChangeTimeModeAndValue(timeMode, nowStr);
-  };
-
-  const handleDoneClick = () => {
-    hapticImpact('light');
-    onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
-    setTimeExpanded(false);
   };
 
   const year = viewMonth.getFullYear();
@@ -185,11 +114,8 @@ export function DateTimeBlock({
   const canGoPrevMonth =
     year > today.getFullYear() || (year === today.getFullYear() && month > today.getMonth());
 
-  const activeHalfIdx = timeMode === 'departAt' ? 0 : 1;
-
   return (
     <>
-      {/* 1. Date selector button */}
       <button type="button" className="date-trigger" onClick={openCalendar}>
         <div className="date-trigger-left">
           <div className="date-icon-wrap">
@@ -202,88 +128,6 @@ export function DateTimeBlock({
         </div>
         <span className="day-badge">{dayType === 'weekday' ? 'Будній' : 'Вихідний'}</span>
       </button>
-
-      {/* 2. Expandable dual mutually-exclusive time card with iOS Clock wheel */}
-      <div
-        ref={timeCardRef}
-        className={`dual-time-card ${timeExpanded ? 'is-expanded' : ''}`}
-        role="group"
-        aria-label="Режим розрахунку та час"
-      >
-        <div className="dual-time-row">
-          <span
-            className="seg-lens"
-            style={{
-              width: '50%',
-              transform: `translate3d(${activeHalfIdx * 100}%, 0, 0)`,
-            }}
-          />
-
-          <button
-            type="button"
-            className={`dual-time-half ${timeMode === 'departAt' ? 'active' : ''}`}
-            onClick={() => handleHalfClick('departAt')}
-          >
-            <span className="dual-time-title">
-              <Play size={11} />
-              Виїхати о
-            </span>
-            <span className="dual-time-clock">
-              {timeMode === 'departAt' ? liveTime : 'Обрати час'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={`dual-time-half ${timeMode === 'arriveBy' ? 'active' : ''}`}
-            onClick={() => handleHalfClick('arriveBy')}
-          >
-            <span className="dual-time-title">
-              <Flag size={11} />
-              Прибути до
-            </span>
-            <span className="dual-time-clock">
-              {timeMode === 'arriveBy' ? liveTime : 'Обрати час'}
-            </span>
-          </button>
-        </div>
-
-        {/* Expanded inner active pill with centered iOS UIPickerView drum */}
-        <div className={`collapse-grid ${timeExpanded ? 'open' : ''}`}>
-          <div className="collapse-grid-inner">
-            <div className="time-wheel-pill">
-              <div className="time-wheel-hint">
-                Оберіть лише час виїзду або час прибуття — обидва одночасно задати не можна.
-              </div>
-              <IosTimeWheel
-                hour={wheelHour}
-                minute={wheelMinute}
-                isOpen={timeExpanded}
-                onLiveChange={(h, m) => {
-                  const next = toHHMM(h, m);
-                  setLiveTime(next);
-                  liveTimeRef.current = next;
-                }}
-                onCommit={(h, m) => {
-                  const next = toHHMM(h, m);
-                  setLiveTime(next);
-                  liveTimeRef.current = next;
-                  onChangeTimeModeAndValue(timeMode, next);
-                }}
-              />
-
-              <div className="time-wheel-footer">
-                <button type="button" className="time-wheel-now-btn" onClick={handleNowClick}>
-                  Зараз
-                </button>
-                <button type="button" className="time-wheel-done-btn" onClick={handleDoneClick}>
-                  Готово
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* Calendar Liquid Glass Modal */}
       <AnimatePresence>
@@ -413,5 +257,172 @@ export function DateTimeBlock({
         )}
       </AnimatePresence>
     </>
+  );
+}
+
+export function TimeModeCard({
+  selectedDate,
+  timeMode,
+  targetTime,
+  onChangeTimeModeAndValue,
+}: TimeModeCardProps) {
+  const today = stripTime(kyivNow());
+  const isToday = isSameDay(selectedDate, today);
+
+  const [timeExpanded, setTimeExpanded] = useState(false);
+  const [liveTime, setLiveTime] = useState(targetTime);
+
+  const timeCardRef = useRef<HTMLDivElement | null>(null);
+  const liveTimeRef = useRef(targetTime);
+
+  useEffect(() => {
+    setLiveTime(targetTime);
+    liveTimeRef.current = targetTime;
+  }, [targetTime]);
+
+  useEffect(() => {
+    if (!timeExpanded) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (timeCardRef.current && !timeCardRef.current.contains(e.target as Node)) {
+        onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
+        setTimeExpanded(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [timeExpanded, timeMode, onChangeTimeModeAndValue]);
+
+  const { hour: wheelHour, minute: wheelMinute } = parseHHMM(liveTime);
+
+  const handleHalfClick = (mode: TimeMode) => {
+    hapticSelect();
+    if (mode === timeMode) {
+      if (timeExpanded) {
+        onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
+        setTimeExpanded(false);
+      } else {
+        setTimeExpanded(true);
+      }
+      return;
+    }
+
+    let nextTime = liveTimeRef.current;
+    if (mode === 'departAt' && isToday) {
+      const n = kyivNow();
+      if (n.getHours() < 22) {
+        nextTime = toHHMM(n.getHours(), n.getMinutes());
+      }
+    }
+    setLiveTime(nextTime);
+    liveTimeRef.current = nextTime;
+    onChangeTimeModeAndValue(mode, nextTime);
+    setTimeExpanded(true);
+  };
+
+  const handleNowClick = () => {
+    hapticImpact('light');
+    const n = kyivNow();
+    const nowStr = toHHMM(n.getHours(), n.getMinutes());
+    setLiveTime(nowStr);
+    liveTimeRef.current = nowStr;
+    onChangeTimeModeAndValue(timeMode, nowStr);
+  };
+
+  const handleDoneClick = () => {
+    hapticImpact('light');
+    onChangeTimeModeAndValue(timeMode, liveTimeRef.current);
+    setTimeExpanded(false);
+  };
+
+  const activeHalfIdx = timeMode === 'departAt' ? 0 : 1;
+
+  return (
+    <div
+      ref={timeCardRef}
+      className={`dual-time-card ${timeExpanded ? 'is-expanded' : ''}`}
+      role="group"
+      aria-label="Режим розрахунку та час"
+    >
+      <div className="dual-time-row">
+        <span
+          className="seg-lens"
+          style={{
+            width: 'calc(50% - 17px)',
+            transform:
+              activeHalfIdx === 0
+                ? 'translate3d(0, 0, 0)'
+                : 'translate3d(calc(100% + 34px), 0, 0)',
+          }}
+        />
+
+        <button
+          type="button"
+          className={`dual-time-half ${timeMode === 'departAt' ? 'active' : ''}`}
+          onClick={() => handleHalfClick('departAt')}
+        >
+          <span className="dual-time-title">
+            <Play size={11} />
+            Виїхати о
+          </span>
+          <span className="dual-time-clock">
+            {timeMode === 'departAt' ? liveTime : 'Обрати час'}
+          </span>
+        </button>
+
+        <span className="dual-time-or" aria-hidden="true">
+          АБО
+        </span>
+
+        <button
+          type="button"
+          className={`dual-time-half ${timeMode === 'arriveBy' ? 'active' : ''}`}
+          onClick={() => handleHalfClick('arriveBy')}
+        >
+          <span className="dual-time-title">
+            <Flag size={11} />
+            Прибути до
+          </span>
+          <span className="dual-time-clock">
+            {timeMode === 'arriveBy' ? liveTime : 'Обрати час'}
+          </span>
+        </button>
+      </div>
+
+      {/* Expanded inner active pill with centered iOS UIPickerView drum */}
+      <div className={`collapse-grid ${timeExpanded ? 'open' : ''}`}>
+        <div className="collapse-grid-inner">
+          <div className="time-wheel-pill">
+            <div className="time-wheel-hint">
+              Оберіть лише час виїзду або час прибуття — обидва одночасно задати не можна.
+            </div>
+            <IosTimeWheel
+              hour={wheelHour}
+              minute={wheelMinute}
+              isOpen={timeExpanded}
+              onLiveChange={(h, m) => {
+                const next = toHHMM(h, m);
+                setLiveTime(next);
+                liveTimeRef.current = next;
+              }}
+              onCommit={(h, m) => {
+                const next = toHHMM(h, m);
+                setLiveTime(next);
+                liveTimeRef.current = next;
+                onChangeTimeModeAndValue(timeMode, next);
+              }}
+            />
+
+            <div className="time-wheel-footer">
+              <button type="button" className="time-wheel-now-btn" onClick={handleNowClick}>
+                Зараз
+              </button>
+              <button type="button" className="time-wheel-done-btn" onClick={handleDoneClick}>
+                Готово
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

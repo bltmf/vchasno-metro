@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
-import { ArrowUpDown, Bell, BellRing, Share2, Sparkles } from 'lucide-react';
+import { ArrowUpDown, Bell, BellRing, RotateCcw, Share2, Sparkles } from 'lucide-react';
 import type { DayType, ScheduleData, Station, TimeMode } from '../types';
 import { loadReminders, saveReminders, type ActiveReminder } from '../lib/reminders';
 import { calculateTrips, findHubWalk, formatMin, getEdgeWalks } from '../lib/router';
 import { getTg, hapticImpact, hapticSelect } from '../lib/telegram';
-import { DateTimeBlock } from './DateTimeBlock';
+import { DateSelector, TimeModeCard } from './DateTimeBlock';
 import { StationComboField } from './StationComboField';
 import { ReminderModal } from './ReminderModal';
 
@@ -38,6 +38,7 @@ interface PlanTabProps {
   timeMode: TimeMode;
   targetTime: string;
   onChangeTimeModeAndValue: (mode: TimeMode, time: string) => void;
+  onResetPlan: () => void;
   onKeyboardOpenChange?: (open: boolean) => void;
 }
 
@@ -53,6 +54,7 @@ export function PlanTab({
   timeMode,
   targetTime,
   onChangeTimeModeAndValue,
+  onResetPlan,
   onKeyboardOpenChange,
 }: PlanTabProps) {
   const [openField, setOpenField] = useState<'from' | 'to' | null>(null);
@@ -145,12 +147,20 @@ export function PlanTab({
     }
   };
 
+  const handleReset = () => {
+    hapticImpact('light');
+    setOpenField(null);
+    setSwipeDir(0);
+    setSelectedOffset(null);
+    onResetPlan();
+  };
+
   const altCount = calc?.alternatives.length ?? 0;
 
   return (
     <div className="plan-stack">
-      {/* 1. Date & inline expandable dual time control */}
-      <DateTimeBlock
+      {/* 1. Date selector */}
+      <DateSelector
         selectedDate={selectedDate}
         onChangeDate={(d) => {
           onChangeDate(d);
@@ -158,13 +168,6 @@ export function PlanTab({
           setSelectedOffset(null);
         }}
         dayType={dayType}
-        timeMode={timeMode}
-        targetTime={targetTime}
-        onChangeTimeModeAndValue={(mode, time) => {
-          onChangeTimeModeAndValue(mode, time);
-          setSwipeDir(0);
-          setSelectedOffset(null);
-        }}
       />
 
       {/* 2. Origin & Destination 2-step combo fields */}
@@ -213,6 +216,18 @@ export function PlanTab({
           onKeyboardOpenChange={onKeyboardOpenChange}
         />
       </div>
+
+      {/* 3. Inline expandable dual time control with АБО */}
+      <TimeModeCard
+        selectedDate={selectedDate}
+        timeMode={timeMode}
+        targetTime={targetTime}
+        onChangeTimeModeAndValue={(mode, time) => {
+          onChangeTimeModeAndValue(mode, time);
+          setSwipeDir(0);
+          setSelectedOffset(null);
+        }}
+      />
 
       {/* 3. Calculated result card */}
       {fromId && toId && fromId === toId ? (
@@ -428,9 +443,17 @@ export function PlanTab({
               }}
             >
               {activeReminder ? <BellRing size={14} /> : <Bell size={14} />}
-              {activeReminder
-                ? `Нагадати за ${activeReminder.leadMin} хв`
-                : 'Нагадати'}
+              {activeReminder ? `За ${activeReminder.leadMin} хв` : 'Нагадати'}
+            </button>
+
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={handleReset}
+              aria-label="Скинути введені дані"
+            >
+              <RotateCcw size={14} />
+              Скинути
             </button>
 
             <button type="button" className="chip-btn" onClick={handleShare}>

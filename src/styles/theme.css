@@ -449,8 +449,22 @@ input {
 .dual-time-row {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 34px 1fr;
+  align-items: center;
   border-radius: 15px;
+}
+
+.dual-time-or {
+  position: relative;
+  z-index: 2;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  text-align: center;
+  user-select: none;
+  pointer-events: none;
+  opacity: 0.78;
 }
 
 .dual-time-half {
@@ -1330,7 +1344,14 @@ input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+}
+
+.result-footer .chip-btn {
+  padding: 7px 9px;
+  font-size: 11.5px;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 .chip-btn {

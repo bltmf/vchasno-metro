@@ -130,6 +130,7 @@ for (const [alias, id] of Object.entries(ALIASES)) {
 
 function resolveStation(rawName) {
   const norm = normalizeName(rawName);
+  if (!norm || norm.length < 3) return null;
   if (STATION_BY_NORM.has(norm)) return STATION_BY_NORM.get(norm);
   for (const [key, st] of STATION_BY_NORM.entries()) {
     if (norm.includes(key) || key.includes(norm)) return st;
@@ -458,6 +459,41 @@ async function main() {
 
   console.log(`\n=== ANOMALIES (${anomalies.length}) ===`);
   for (const a of anomalies) console.log('  !', a);
+
+  // Strict completeness check: never overwrite schedule.json with partial/empty data if website markup changes
+  const validationErrors = [];
+  for (const dayType of ['weekday', 'weekend']) {
+    const daySched = schedules[dayType];
+    for (const line of LINES) {
+      const firstId = line.stations[0].id;
+      const lastId = line.stations[line.stations.length - 1].id;
+      for (let i = 0; i < line.stations.length; i++) {
+        const st = line.stations[i];
+        const stDirs = daySched[st.id];
+        if (!stDirs) {
+          validationErrors.push(`[${dayType}] Missing station "${st.name}"`);
+          continue;
+        }
+        const expectedDirs = [];
+        if (i < line.stations.length - 1) expectedDirs.push(lastId);
+        if (i > 0) expectedDirs.push(firstId);
+        for (const dirId of expectedDirs) {
+          const count = stDirs[dirId]?.length ?? 0;
+          if (count < 30) {
+            validationErrors.push(
+              `[${dayType}] Station "${st.name}" -> "${dirId}" has only ${count} departures`
+            );
+          }
+        }
+      }
+    }
+  }
+  if (validationErrors.length > 0) {
+    throw new Error(
+      `Schedule validation failed (${validationErrors.length} issues), aborting without writing schedule.json:\n` +
+        validationErrors.slice(0, 12).join('\n')
+    );
+  }
 
   const output = {
     updatedAt: new Date().toISOString(),

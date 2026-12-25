@@ -19,11 +19,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Fetch latest schedules from metro.kharkiv.ua
         run: node scripts/fetch-schedule.mjs
 
-      - name: Commit if schedule changed
+      - name: Commit & publish if schedule changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -31,6 +32,9 @@ jobs:
             git add public/data/schedule.json
             git commit -m "chore: sync metro.kharkiv.ua schedule"
             git push
+            npm ci
+            npm run build
+            node scripts/deploy-pages.mjs
           else
             echo "Schedule unchanged"
           fi

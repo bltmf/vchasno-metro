@@ -30,7 +30,7 @@ export const MAP_NODES: MapNode[] = [
     x: 303,
     y: 639.66,
     labelSide: 'left',
-    plaque: { x: 158, y: 622, w: 164, h: 35 },
+    plaque: { x: 136, y: 622, w: 186, h: 35 },
   },
   {
     id: 'vokzalna',
@@ -46,7 +46,7 @@ export const MAP_NODES: MapNode[] = [
     x: 303,
     y: 767.83,
     labelSide: 'left',
-    plaque: { x: 158, y: 744, w: 160, h: 48 },
+    plaque: { x: 136, y: 744, w: 182, h: 48 },
   },
   {
     id: 'hub-maidan',
@@ -63,7 +63,7 @@ export const MAP_NODES: MapNode[] = [
     x: 303,
     y: 896,
     labelSide: 'left',
-    plaque: { x: 211, y: 878, w: 107, h: 35 },
+    plaque: { x: 189, y: 878, w: 129, h: 35 },
   },
   {
     id: 'hub-sportyvna',
@@ -72,7 +72,7 @@ export const MAP_NODES: MapNode[] = [
     y: 960.09,
     labelSide: 'left',
     hubGradId: 'vmap-hub-red-green',
-    plaque: { x: 140, y: 936, w: 186, h: 48 },
+    plaque: { x: 128, y: 936, w: 198, h: 48 },
   },
   {
     id: 'zavodska',
@@ -120,7 +120,7 @@ export const MAP_NODES: MapNode[] = [
     x: 303,
     y: 1344.6,
     labelSide: 'left',
-    plaque: { x: 171, y: 1321, w: 147, h: 48 },
+    plaque: { x: 150, y: 1321, w: 168, h: 48 },
   },
   {
     id: 'industrialna',
@@ -128,7 +128,7 @@ export const MAP_NODES: MapNode[] = [
     x: 303,
     y: 1408.69,
     labelSide: 'left',
-    plaque: { x: 154, y: 1391, w: 168, h: 35 },
+    plaque: { x: 133, y: 1391, w: 189, h: 35 },
   },
 
   // Line 3 (Green, top right x = 525 + diagonal arc)
@@ -245,7 +245,7 @@ export const MAP_NODES: MapNode[] = [
     x: 525,
     y: 1344.6,
     labelSide: 'right',
-    plaque: { x: 506, y: 1327, w: 146, h: 35 },
+    plaque: { x: 506, y: 1327, w: 164, h: 35 },
   },
 ];
 
