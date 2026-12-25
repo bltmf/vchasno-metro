@@ -1,10 +1,18 @@
 import { escapeHtml } from './telegram.js';
 
-function formatKyivClock(ms) {
+export function formatKyivClock(ms) {
   return new Intl.DateTimeFormat('uk-UA', {
     timeZone: 'Europe/Kyiv',
     hour: '2-digit',
     minute: '2-digit',
+  }).format(new Date(ms));
+}
+
+function formatKyivDateShort(ms) {
+  return new Intl.DateTimeFormat('uk-UA', {
+    timeZone: 'Europe/Kyiv',
+    day: '2-digit',
+    month: '2-digit',
   }).format(new Date(ms));
 }
 
@@ -55,4 +63,38 @@ export function formatConfirmation(r) {
     `• <b>${formatKyivClock(r.mainAtMs)}</b> — час виходити (за ${r.leadMin} хв ${anchorLabel(r)})`
   );
   return lines.join('\n');
+}
+
+export function formatRemindersList(records) {
+  if (!records || records.length === 0) {
+    return {
+      text: '🔔 <b>Активних нагадувань немає.</b>\n\nЩоб поставити нагадування, сплануйте маршрут у мінідодатку та натисніть «Нагадати».',
+      buttons: [],
+    };
+  }
+
+  const lines = [`🔔 <b>Активні нагадування (${records.length}/5)</b>\n`];
+  const buttons = [];
+
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i];
+    const dateStr = formatKyivDateShort(r.mainAtMs);
+    const mainClock = formatKyivClock(r.mainAtMs);
+    const firstPart = r.firstAtMs ? `${formatKyivClock(r.firstAtMs)} та ` : '';
+    lines.push(
+      `${i + 1}. <b>${dateStr} о ${firstPart}${mainClock}</b>\n   ${escapeHtml(
+        r.fromName
+      )} → ${escapeHtml(r.toName)} (поїзд о ${escapeHtml(r.boardTime)})`
+    );
+    const shortFrom = r.fromName.length > 14 ? `${r.fromName.slice(0, 13)}…` : r.fromName;
+    const shortTo = r.toName.length > 14 ? `${r.toName.slice(0, 13)}…` : r.toName;
+    buttons.push([
+      {
+        text: `❌ Скасувати · ${mainClock} (${shortFrom} → ${shortTo})`,
+        callback_data: `rem_list_cancel:${r.id}`,
+      },
+    ]);
+  }
+
+  return { text: lines.join('\n'), buttons };
 }

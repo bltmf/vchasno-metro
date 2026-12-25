@@ -1,10 +1,12 @@
 /**
  * Cloudflare Worker for @vchasno_khmetro_bot:
- *  - POST /api/reminders  -> schedule single or double (+5 min) trip reminders from Mini App
+ *  - POST /api/reminders        -> schedule single or double (+5 min) trip reminders (max 5/user)
  *  - POST /api/reminders/cancel -> cancel a scheduled reminder
- *  - POST /webhook        -> Telegram bot webhook (/start, /bug report flow, admin /reply /test /stats /broadcast)
- *  - ReminderQueue        -> Durable Object that delivers due reminders by alarm
- *  - Cron (every 5 min)   -> move reminders left in KV by older versions into ReminderQueue
+ *  - POST /webhook              -> Telegram bot webhook:
+ *      - /start, /reminders, /bug (albums + 60s cooldown + ban check), /cancel
+ *      - inline cancel under reminder confirmations & list
+ *      - admin Reply-to-report forwarding (text & media), /reply, /ban, /unban, /banned, /stats, /broadcast, /test
+ *  - ReminderQueue              -> Durable Object (SQLite Free) delivering due reminders by alarm
  *
  * Secrets (stored securely via `wrangler secret put`, NEVER in Git):
  *  - BOT_TOKEN
@@ -13,7 +15,7 @@
  */
 
 import { ReminderQueue, isPermanentFailure } from './reminder-queue.js';
-import { formatConfirmation } from './reminder-text.js';
+import { formatConfirmation, formatRemindersList } from './reminder-text.js';
 import { escapeHtml, sendTelegramMessage, tgApi } from './telegram.js';
 
 export { ReminderQueue };
@@ -30,8 +32,8 @@ const USER_REFRESH_MS = 24 * 60 * 60 * 1000;
 const MAX_AUTH_AGE_SEC = 24 * 60 * 60;
 const MAX_BROADCAST_BATCH = 40;
 const MAX_TG_TEXT_LEN = 3900;
-// Reading a KV value takes one operation, and an invocation may use 1000 in total
-const LEGACY_BATCH = 300;
+const BUG_COOLDOWN_SEC = 60;
+const BUG_MSG_MAP_TTL_SEC = 30 * 24 * 60 * 60; // 30 days for admin Reply mapping
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -119,11 +121,11 @@ async function trackUser(env, from) {
   }
 }
 
-async function listAllUserKeys(kv) {
+async function listAllKeys(kv, prefix) {
   const keys = [];
   let cursor;
   for (let page = 0; page < 50; page++) {
-    const res = await kv.list({ prefix: 'user:', cursor });
+    const res = await kv.list({ prefix, cursor });
     keys.push(...res.keys);
     if (res.list_complete || !res.cursor) break;
     cursor = res.cursor;
@@ -147,6 +149,88 @@ function splitEscapedChunks(rawText, maxLen) {
   return chunks;
 }
 
+async function rememberAdminBugMsg(env, adminMsgId, userId) {
+  if (!adminMsgId || !userId) return;
+  try {
+    await env.REMINDERS_KV.put(`bugmsg:${adminMsgId}`, String(userId), {
+      expirationTtl: BUG_MSG_MAP_TTL_SEC,
+    });
+  } catch (err) {
+    console.error('rememberAdminBugMsg failed:', err);
+  }
+}
+
+async function isBugBanned(env, userId) {
+  try {
+    return Boolean(await env.REMINDERS_KV.get(`bugban:${userId}`));
+  } catch {
+    return false;
+  }
+}
+
+async function banUserFromBugs(env, userId, meta = {}) {
+  const existingUser = await env.REMINDERS_KV.get(`user:${userId}`, 'json').catch(() => null);
+  const record = {
+    id: String(userId),
+    username: meta.username ?? existingUser?.username ?? null,
+    firstName: meta.firstName ?? existingUser?.firstName ?? '',
+    bannedAt: Date.now(),
+  };
+  await env.REMINDERS_KV.put(`bugban:${userId}`, JSON.stringify(record));
+  await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+  return record;
+}
+
+async function unbanUserFromBugs(env, userId) {
+  await env.REMINDERS_KV.delete(`bugban:${userId}`);
+}
+
+async function checkBugEligibility(env, chatId, userId, isAdmin) {
+  if (isAdmin) return true;
+
+  if (await isBugBanned(env, userId)) {
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      chatId,
+      '🚫 Можливість надсилати баг-репорти для вашого акаунту обмежена.'
+    );
+    return false;
+  }
+
+  const cooldown = await env.REMINDERS_KV.get(`bugcool:${userId}`).catch(() => null);
+  if (cooldown) {
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      chatId,
+      '⏳ Зачекайте хвилину перед відправкою наступного повідомлення.'
+    );
+    return false;
+  }
+
+  return true;
+}
+
+async function setBugCooldown(env, userId, isAdmin) {
+  if (isAdmin) return;
+  try {
+    await env.REMINDERS_KV.put(`bugcool:${userId}`, '1', { expirationTtl: BUG_COOLDOWN_SEC });
+  } catch {
+    // Best effort
+  }
+}
+
+function bugAdminMarkup(userId, banned = false) {
+  return {
+    inline_keyboard: [
+      [
+        banned
+          ? { text: '✅ Розблокувати /bug', callback_data: `bug_unban:${userId}` }
+          : { text: '🚫 Заблокувати /bug', callback_data: `bug_ban:${userId}` },
+      ],
+    ],
+  };
+}
+
 async function forwardBugReportToAdmin(env, adminId, msg, bodyText) {
   if (!adminId) return true;
   const userId = msg.from.id;
@@ -155,7 +239,7 @@ async function forwardBugReportToAdmin(env, adminId, msg, bodyText) {
   );
   const handle = msg.from.username ? ` (@${escapeHtml(msg.from.username)})` : '';
   const header = `🐞 <b>Новий баг-репорт · Вчасно</b>\nВід: <a href="tg://user?id=${userId}">${senderName}</a>${handle} · <code>${userId}</code>`;
-  const footer = `\n\n<i>Відповісти:</i> <code>/reply ${userId} текст</code>`;
+  const footer = `\n\n<i>Відповісти: просто зробіть Reply на це повідомлення.</i>`;
 
   const maxFirstBody = Math.max(500, MAX_TG_TEXT_LEN - header.length - footer.length - 8);
   const chunks = bodyText ? splitEscapedChunks(bodyText, maxFirstBody) : [''];
@@ -163,37 +247,44 @@ async function forwardBugReportToAdmin(env, adminId, msg, bodyText) {
   const firstMsg = `${header}${chunks[0] ? `\n\n${chunks[0]}` : ''}${
     chunks.length === 1 ? footer : ''
   }`;
-  const firstRes = await sendTelegramMessage(env.BOT_TOKEN, adminId, firstMsg);
+  const firstRes = await sendTelegramMessage(env.BOT_TOKEN, adminId, firstMsg, {
+    reply_markup: chunks.length === 1 ? bugAdminMarkup(userId, false) : undefined,
+  });
   if (!firstRes.ok) return false;
+  await rememberAdminBugMsg(env, firstRes.result?.message_id, userId);
 
   for (let i = 1; i < chunks.length; i++) {
     const isLast = i === chunks.length - 1;
     const partRes = await sendTelegramMessage(
       env.BOT_TOKEN,
       adminId,
-      `${chunks[i]}${isLast ? footer : ''}`
+      `${chunks[i]}${isLast ? footer : ''}`,
+      isLast ? { reply_markup: bugAdminMarkup(userId, false) } : {}
     );
     if (!partRes.ok) return false;
+    await rememberAdminBugMsg(env, partRes.result?.message_id, userId);
   }
 
-  if (msg.photo || msg.document || msg.video || msg.voice) {
+  if (msg.photo || msg.document || msg.video || msg.voice || msg.animation) {
     const copyRes = await tgApi(env.BOT_TOKEN, 'copyMessage', {
       chat_id: adminId,
       from_chat_id: msg.chat.id,
       message_id: msg.message_id,
     });
     if (!copyRes.ok) return false;
+    await rememberAdminBugMsg(env, copyRes.result?.message_id, userId);
   }
 
   return true;
 }
 
-async function startBugFlow(env, chatId, userId) {
+async function startBugFlow(env, chatId, userId, isAdmin) {
+  if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
   await env.REMINDERS_KV.put(`bugstate:${userId}`, 'awaiting', { expirationTtl: 900 });
   await sendTelegramMessage(
     env.BOT_TOKEN,
     chatId,
-    `🐞 <b>Повідомити про помилку або ідею</b>\n\nОпишіть проблему одним повідомленням (можна прикріпити скриншот або фото).\nЩоб скасувати — натисніть /cancel.`,
+    `🐞 <b>Повідомити про помилку або ідею</b>\n\nОпишіть проблему одним повідомленням (можна прикріпити один або кілька скриншотів).\nЩоб скасувати — натисніть /cancel.`,
     {
       reply_markup: {
         inline_keyboard: [[{ text: 'Скасувати', callback_data: 'bug_cancel' }]],
@@ -202,24 +293,195 @@ async function startBugFlow(env, chatId, userId) {
   );
 }
 
+async function sendRemindersOverview(env, chatId, userId) {
+  const active = await getQueue(env).listForChat(userId);
+  const { text, buttons } = formatRemindersList(active);
+  const keyboard =
+    buttons.length > 0
+      ? buttons
+      : [[{ text: '🚇 Відкрити «Вчасно»', web_app: { url: MINI_APP_URL } }]];
+  await sendTelegramMessage(env.BOT_TOKEN, chatId, text, {
+    reply_markup: { inline_keyboard: keyboard },
+  });
+}
+
+async function handleCallbackQuery(cq, env, adminId) {
+  const chatId = cq.message?.chat?.id;
+  const msgId = cq.message?.message_id;
+  const userId = cq.from?.id;
+  const isAdmin = adminId && String(userId) === adminId;
+  const data = cq.data || '';
+
+  if (!chatId || !userId) {
+    await tgApi(env.BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id });
+    return;
+  }
+  await trackUser(env, cq.from);
+
+  // Cancel reminder directly from confirmation message
+  if (data.startsWith('rem_cancel:')) {
+    const id = data.slice('rem_cancel:'.length);
+    const removed = await getQueue(env).remove(id, userId);
+    await tgApi(env.BOT_TOKEN, 'answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: removed ? 'Нагадування скасовано' : 'Нагадування вже не активне',
+    });
+    if (msgId) {
+      await tgApi(env.BOT_TOKEN, 'editMessageText', {
+        chat_id: chatId,
+        message_id: msgId,
+        text: removed
+          ? '❌ <b>Нагадування скасовано.</b>'
+          : 'ℹ️ <b>Це нагадування вже було скасовано або надіслано.</b>',
+        parse_mode: 'HTML',
+      });
+    }
+    return;
+  }
+
+  // Cancel reminder from /reminders list and refresh the list in-place
+  if (data.startsWith('rem_list_cancel:')) {
+    const id = data.slice('rem_list_cancel:'.length);
+    const removed = await getQueue(env).remove(id, userId);
+    await tgApi(env.BOT_TOKEN, 'answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: removed ? 'Нагадування скасовано' : 'Вже скасовано',
+    });
+    if (msgId) {
+      const active = await getQueue(env).listForChat(userId);
+      const { text, buttons } = formatRemindersList(active);
+      const keyboard =
+        buttons.length > 0
+          ? buttons
+          : [[{ text: '🚇 Відкрити «Вчасно»', web_app: { url: MINI_APP_URL } }]];
+      await tgApi(env.BOT_TOKEN, 'editMessageText', {
+        chat_id: chatId,
+        message_id: msgId,
+        text,
+        parse_mode: 'HTML',
+        reply_markup: { inline_keyboard: keyboard },
+      });
+    }
+    return;
+  }
+
+  // Admin inline Ban / Unban on bug report message
+  if (isAdmin && data.startsWith('bug_ban:')) {
+    const targetId = data.slice('bug_ban:'.length);
+    await banUserFromBugs(env, targetId);
+    await tgApi(env.BOT_TOKEN, 'answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: `Користувача ${targetId} заблоковано на /bug`,
+    });
+    if (msgId) {
+      await tgApi(env.BOT_TOKEN, 'editMessageReplyMarkup', {
+        chat_id: chatId,
+        message_id: msgId,
+        reply_markup: bugAdminMarkup(targetId, true),
+      });
+    }
+    return;
+  }
+
+  if (isAdmin && data.startsWith('bug_unban:')) {
+    const targetId = data.slice('bug_unban:'.length);
+    await unbanUserFromBugs(env, targetId);
+    await tgApi(env.BOT_TOKEN, 'answerCallbackQuery', {
+      callback_query_id: cq.id,
+      text: `Користувача ${targetId} розблоковано`,
+    });
+    if (msgId) {
+      await tgApi(env.BOT_TOKEN, 'editMessageReplyMarkup', {
+        chat_id: chatId,
+        message_id: msgId,
+        reply_markup: bugAdminMarkup(targetId, false),
+      });
+    }
+    return;
+  }
+
+  await tgApi(env.BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id });
+
+  if (data === 'bug_start') {
+    await startBugFlow(env, chatId, userId, isAdmin);
+  } else if (data === 'bug_cancel') {
+    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+    await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Скасовано.');
+  }
+}
+
+async function handleAdminReplyMessage(msg, env) {
+  const replyToId = msg.reply_to_message?.message_id;
+  if (!replyToId) return false;
+
+  const targetId = await env.REMINDERS_KV.get(`bugmsg:${replyToId}`).catch(() => null);
+  if (!targetId) return false;
+
+  const text = (msg.text || '').trim();
+
+  // Allow admin to reply `/ban` or `/unban` directly on a bug report!
+  if (text === '/ban') {
+    await banUserFromBugs(env, targetId);
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      msg.chat.id,
+      `🚫 Користувача <code>${targetId}</code> заблоковано для баг-репортів.`
+    );
+    return true;
+  }
+  if (text === '/unban') {
+    await unbanUserFromBugs(env, targetId);
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      msg.chat.id,
+      `✅ Користувача <code>${targetId}</code> розблоковано для баг-репортів.`
+    );
+    return true;
+  }
+
+  // Forward admin's text or media reply back to the bug reporter
+  let res;
+  if (msg.photo || msg.document || msg.video || msg.voice || msg.animation) {
+    const captionPrefix = '💬 <b>Відповідь від автора «Вчасно»:</b>';
+    const extraCaption = msg.caption ? `\n\n${escapeHtml(msg.caption)}` : '';
+    const hdrRes = await sendTelegramMessage(
+      env.BOT_TOKEN,
+      targetId,
+      `${captionPrefix}${extraCaption}`
+    );
+    res = hdrRes.ok
+      ? await tgApi(env.BOT_TOKEN, 'copyMessage', {
+          chat_id: targetId,
+          from_chat_id: msg.chat.id,
+          message_id: msg.message_id,
+          caption: '',
+        })
+      : hdrRes;
+  } else if (text) {
+    res = await sendTelegramMessage(
+      env.BOT_TOKEN,
+      targetId,
+      `💬 <b>Відповідь від автора «Вчасно»:</b>\n\n${escapeHtml(text)}`
+    );
+  } else {
+    return false;
+  }
+
+  await sendTelegramMessage(
+    env.BOT_TOKEN,
+    msg.chat.id,
+    res.ok
+      ? `✅ Відповідь надіслано користувачу <code>${targetId}</code>.`
+      : `❌ Не вдалося надіслати: ${escapeHtml(res.description || 'користувач заблокував бота')}`
+  );
+  return true;
+}
+
 async function handleWebhookUpdate(update, env) {
   const adminId = String(env.ADMIN_CHAT_ID || '');
 
-  // Handle inline button presses
   if (update.callback_query) {
-    const cq = update.callback_query;
-    const chatId = cq.message?.chat?.id;
-    const userId = cq.from?.id;
-    await tgApi(env.BOT_TOKEN, 'answerCallbackQuery', { callback_query_id: cq.id });
-    if (!chatId || !userId) return;
-    await trackUser(env, cq.from);
-
-    if (cq.data === 'bug_start') {
-      await startBugFlow(env, chatId, userId);
-    } else if (cq.data === 'bug_cancel') {
-      await env.REMINDERS_KV.delete(`bugstate:${userId}`);
-      await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Скасовано.');
-    }
+    await handleCallbackQuery(update.callback_query, env, adminId);
     return;
   }
 
@@ -233,13 +495,19 @@ async function handleWebhookUpdate(update, env) {
 
   await trackUser(env, msg.from);
 
+  // 0. Admin Reply directly on a forwarded bug report (works for text, screenshots, /ban, /unban)
+  if (isAdmin && msg.reply_to_message) {
+    const handled = await handleAdminReplyMessage(msg, env);
+    if (handled) return;
+  }
+
   // 1. /start
   if (text === '/start' || text.startsWith('/start ')) {
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `🚇 <b>Вчасно · Метро Харків</b>\n\nПлануйте поїздки за актуальним розкладом, дивіться рух поїздів на схемі та ставте нагадування перед виходом.\n\nЗнайшли помилку чи маєте ідею? Натисніть /bug.`,
+      `🚇 <b>Вчасно · Метро Харків</b>\n\nПлануйте поїздки за актуальним розкладом, дивіться рух поїздів на схемі та ставте нагадування перед виходом.\n\nАктивні нагадування — /reminders · Повідомити про помилку — /bug.`,
       {
         reply_markup: {
           inline_keyboard: [
@@ -252,7 +520,13 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  // 2. /cancel
+  // 2. /reminders — list & cancel active reminders in chat
+  if (text === '/reminders' || text.startsWith('/reminders@')) {
+    await sendRemindersOverview(env, chatId, userId);
+    return;
+  }
+
+  // 3. /cancel
   if (text === '/cancel') {
     const hadState = await env.REMINDERS_KV.get(`bugstate:${userId}`);
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
@@ -264,16 +538,17 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  // 3. /bug (supports `/bug` or `/bug опис помилки одразу`)
+  // 4. /bug (supports `/bug` or `/bug опис помилки одразу`)
   if (text === '/bug' || text.startsWith('/bug ')) {
     const inlineReport = text.slice(4).trim();
     if (!inlineReport) {
-      await startBugFlow(env, chatId, userId);
+      await startBugFlow(env, chatId, userId, isAdmin);
       return;
     }
-    // Immediate single-line bug report
+    if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
     const delivered = await forwardBugReportToAdmin(env, adminId, msg, inlineReport);
+    if (delivered) await setBugCooldown(env, userId, isAdmin);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
@@ -284,7 +559,7 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  // 4. Admin commands
+  // 5. Admin commands
   if (isAdmin && text.startsWith('/test')) {
     const body = text.slice(5).trim() || 'Тестове повідомлення від @vchasno_khmetro_bot ✅';
     await sendTelegramMessage(env.BOT_TOKEN, chatId, body);
@@ -297,7 +572,7 @@ async function handleWebhookUpdate(update, env) {
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
-        'Формат: <code>/reply &lt;chat_id&gt; текст повідомлення</code>'
+        'Формат: <code>/reply &lt;chat_id&gt; текст повідомлення</code>\nАбо просто зробіть Reply на повідомлення з баг-репортом.'
       );
       return;
     }
@@ -318,15 +593,71 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
+  if (isAdmin && text.startsWith('/ban')) {
+    const targetId = text.slice(4).trim();
+    if (!/^\d+$/.test(targetId)) {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        'Формат: <code>/ban &lt;user_id&gt;</code> або зробіть Reply <code>/ban</code> на баг-репорт.'
+      );
+      return;
+    }
+    await banUserFromBugs(env, targetId);
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      chatId,
+      `🚫 Користувача <code>${targetId}</code> заблоковано для баг-репортів.`
+    );
+    return;
+  }
+
+  if (isAdmin && text.startsWith('/unban')) {
+    const targetId = text.slice(6).trim();
+    if (!/^\d+$/.test(targetId)) {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        'Формат: <code>/unban &lt;user_id&gt;</code> або зробіть Reply <code>/unban</code> на баг-репорт.'
+      );
+      return;
+    }
+    await unbanUserFromBugs(env, targetId);
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      chatId,
+      `✅ Користувача <code>${targetId}</code> розблоковано для баг-репортів.`
+    );
+    return;
+  }
+
+  if (isAdmin && text === '/banned') {
+    const banKeys = await listAllKeys(env.REMINDERS_KV, 'bugban:');
+    if (banKeys.length === 0) {
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Список заблокованих порожній.');
+      return;
+    }
+    const lines = [`🚫 <b>Заблоковані на /bug (${banKeys.length}):</b>`];
+    for (const k of banKeys.slice(0, 40)) {
+      const uid = k.name.slice(7);
+      const rec = await env.REMINDERS_KV.get(k.name, 'json').catch(() => null);
+      const tag = rec?.username ? ` (@${escapeHtml(rec.username)})` : '';
+      lines.push(`• <code>${uid}</code>${tag} — <code>/unban ${uid}</code>`);
+    }
+    await sendTelegramMessage(env.BOT_TOKEN, chatId, lines.join('\n'));
+    return;
+  }
+
   if (isAdmin && text === '/stats') {
-    const [users, queued] = await Promise.all([
-      listAllUserKeys(env.REMINDERS_KV),
+    const [users, bans, queued] = await Promise.all([
+      listAllKeys(env.REMINDERS_KV, 'user:'),
+      listAllKeys(env.REMINDERS_KV, 'bugban:'),
       getQueue(env).count(),
     ]);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.length}</b>\n• Активних нагадувань у черзі: <b>${queued}</b>`
+      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.length}</b>\n• Активних нагадувань у черзі: <b>${queued}</b>\n• Заблоковано на /bug: <b>${bans.length}</b>`
     );
     return;
   }
@@ -341,7 +672,7 @@ async function handleWebhookUpdate(update, env) {
     }
     if (!raw) return;
 
-    const users = await listAllUserKeys(env.REMINDERS_KV);
+    const users = await listAllKeys(env.REMINDERS_KV, 'user:');
     const slice = users.slice(offset, offset + MAX_BROADCAST_BATCH);
     let sent = 0;
     let failed = 0;
@@ -365,12 +696,52 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  // 5. Check if user is currently submitting a bug report (supports text, photos, screenshots, videos, docs!)
+  // 6. User submitting a bug report (supports text, photos, multi-photo albums atomically, screenshots, videos, docs)
   const bugState = await env.REMINDERS_KV.get(`bugstate:${userId}`);
-  if (bugState === 'awaiting') {
+  const isAwaiting = bugState === 'awaiting';
+
+  if (msg.media_group_id) {
+    const groupStatus = await getQueue(env).claimBugGroup(
+      `${userId}:${msg.media_group_id}`,
+      isAwaiting
+    );
+    if (groupStatus === 'continuation') {
+      if (adminId) {
+        const copyRes = await tgApi(env.BOT_TOKEN, 'copyMessage', {
+          chat_id: adminId,
+          from_chat_id: chatId,
+          message_id: msg.message_id,
+        });
+        if (copyRes.ok) {
+          await rememberAdminBugMsg(env, copyRes.result?.message_id, userId);
+        }
+      }
+      return;
+    }
+    if (groupStatus === 'first') {
+      await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+      if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
+      const bodyText = msg.text || msg.caption || '';
+      const delivered = await forwardBugReportToAdmin(env, adminId, msg, bodyText);
+      if (delivered) await setBugCooldown(env, userId, isAdmin);
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        delivered
+          ? '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
+          : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз командою /bug.'
+      );
+      return;
+    }
+  }
+
+  if (isAwaiting) {
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+    if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
+
     const bodyText = msg.text || msg.caption || '';
     const delivered = await forwardBugReportToAdmin(env, adminId, msg, bodyText);
+    if (delivered) await setBugCooldown(env, userId, isAdmin);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
@@ -385,7 +756,7 @@ async function handleWebhookUpdate(update, env) {
   await sendTelegramMessage(
     env.BOT_TOKEN,
     chatId,
-    'Щоб спланувати поїздку, відкрийте мінідодаток кнопкою нижче. Якщо хочете повідомити про помилку — натисніть /bug.',
+    'Щоб спланувати поїздку, відкрийте мінідодаток кнопкою нижче. Активні нагадування — /reminders, повідомити про помилку — /bug.',
     {
       reply_markup: {
         inline_keyboard: [
@@ -430,7 +801,13 @@ async function createReminder(body, user, env) {
     return jsonResponse(429, { ok: false, error: 'too_many' });
   }
 
-  const sent = await sendTelegramMessage(env.BOT_TOKEN, user.id, formatConfirmation(record));
+  const sent = await sendTelegramMessage(env.BOT_TOKEN, user.id, formatConfirmation(record), {
+    reply_markup: {
+      inline_keyboard: [
+        [{ text: '❌ Скасувати нагадування', callback_data: `rem_cancel:${record.id}` }],
+      ],
+    },
+  });
   if (isPermanentFailure(sent)) {
     await queue.remove(record.id, user.id);
     return jsonResponse(409, { ok: false, error: 'cannot_message' });
@@ -455,24 +832,6 @@ async function handleReminderApi(request, env, action) {
     console.error('Reminder API error:', err);
     return jsonResponse(500, { ok: false, error: 'internal' });
   }
-}
-
-function fromLegacyRecord(key, r) {
-  return {
-    id: key,
-    chatId: r.chatId,
-    tripKey: key,
-    fromName: r.fromName,
-    toName: r.toName,
-    boardStation: r.fromName,
-    boardTime: r.boardTime,
-    arriveTime: r.arriveTime,
-    lobbyCloses: false,
-    leadMin: r.leadMin,
-    anchorAtMs: r.mainAtMs + r.leadMin * 60_000,
-    firstAtMs: r.firstSent ? null : r.firstAtMs,
-    mainAtMs: r.mainAtMs,
-  };
 }
 
 export default {
@@ -506,18 +865,5 @@ export default {
     }
 
     return new Response('Vchasno Reminder Worker', { status: 200, headers: CORS_HEADERS });
-  },
-
-  async scheduled(_event, env) {
-    const { keys } = await env.REMINDERS_KV.list({ prefix: 'rem:', limit: LEGACY_BATCH });
-    if (keys.length === 0) return;
-
-    const records = [];
-    for (const { name } of keys) {
-      const legacy = await env.REMINDERS_KV.get(name, 'json');
-      if (legacy) records.push(fromLegacyRecord(name, legacy));
-    }
-    await getQueue(env).importAll(records);
-    for (const { name } of keys) await env.REMINDERS_KV.delete(name);
   },
 };

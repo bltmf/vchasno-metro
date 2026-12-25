@@ -5,7 +5,7 @@ import { formatFirstReminder, formatMainReminder } from './reminder-text.js';
 // Workers Free allows 50 outgoing requests per invocation
 const BATCH_SIZE = 40;
 const RETRY_DELAY_MS = 20_000;
-const MAX_ACTIVE_PER_CHAT = 20;
+const MAX_ACTIVE_PER_CHAT = 5;
 
 /** Telegram will never accept this chat: bot blocked, not started or chat deleted. */
 export function isPermanentFailure(res) {
@@ -17,6 +17,7 @@ export class ReminderQueue extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
+    this.bugGroups = new Map();
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS reminders (
         id TEXT PRIMARY KEY,
@@ -45,18 +46,42 @@ export class ReminderQueue extends DurableObject {
     return true;
   }
 
-  async importAll(records) {
-    for (const record of records) this.insert(record);
-    await this.scheduleNext();
-  }
-
   async remove(id, chatId) {
+    const existed = this.sql
+      .exec('SELECT 1 AS ok FROM reminders WHERE id = ? AND chat_id = ?', id, chatId)
+      .toArray().length > 0;
     this.sql.exec('DELETE FROM reminders WHERE id = ? AND chat_id = ?', id, chatId);
     await this.scheduleNext();
+    return existed;
+  }
+
+  listForChat(chatId) {
+    const now = Date.now();
+    const rows = this.sql
+      .exec('SELECT payload FROM reminders WHERE chat_id = ? ORDER BY next_at ASC', chatId)
+      .toArray();
+    const result = [];
+    for (const { payload } of rows) {
+      const rec = JSON.parse(payload);
+      if (rec.anchorAtMs > now) result.push(rec);
+    }
+    return result;
   }
 
   count() {
     return this.sql.exec('SELECT COUNT(*) AS n FROM reminders').one().n;
+  }
+
+  /** Strongly consistent lock for parallel Telegram webhook updates belonging to one album (media_group_id). */
+  claimBugGroup(groupKey, isAwaiting) {
+    const now = Date.now();
+    for (const [k, exp] of this.bugGroups) {
+      if (exp <= now) this.bugGroups.delete(k);
+    }
+    if (this.bugGroups.has(groupKey)) return 'continuation';
+    if (!isAwaiting) return 'none';
+    this.bugGroups.set(groupKey, now + 90_000);
+    return 'first';
   }
 
   insert(record) {

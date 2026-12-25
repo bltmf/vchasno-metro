@@ -2,9 +2,6 @@ name = "vchasno-reminders"
 main = "reminder-worker.js"
 compatibility_date = "2026-12-01"
 
-[triggers]
-crons = ["*/5 * * * *"]
-
 [[kv_namespaces]]
 binding = "REMINDERS_KV"
 id = "c54474b33a194d54b1411891a7e32611"
