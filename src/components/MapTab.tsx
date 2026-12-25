@@ -30,14 +30,14 @@ interface PlacedTerminal {
 }
 
 // Authentic bus terminal icons (no text labels) from Вестибюль.svg
-// Positioned cleanly clear of the side-track train lanes
+// Placed directly next to station names (outer edge, clear of lines & Live-Trains lanes)
 const BUS_TERMINAL_MARKS: PlacedTerminal[] = [
-  { key: 'bus-kholodna', x: 330, y: 631, w: 17, h: 17 },
-  { key: 'bus-tsentr', x: 330, y: 759, w: 17, h: 17 },
-  { key: 'bus-levada', x: 330, y: 887, w: 17, h: 17 },
-  { key: 'bus-traktor', x: 330, y: 1336, w: 17, h: 17 },
-  { key: 'bus-industr', x: 330, y: 1400, w: 17, h: 17 },
-  { key: 'bus-saltivska', x: 480, y: 1336, w: 17, h: 17 },
+  { key: 'bus-kholodna', x: 147, y: 629, w: 17, h: 17 },
+  { key: 'bus-tsentr', x: 147, y: 757, w: 17, h: 17 },
+  { key: 'bus-levada', x: 200, y: 885, w: 17, h: 17 },
+  { key: 'bus-traktor', x: 161, y: 1334, w: 17, h: 17 },
+  { key: 'bus-industr', x: 144, y: 1398, w: 17, h: 17 },
+  { key: 'bus-saltivska', x: 642, y: 1334, w: 17, h: 17 },
 ];
 
 function plaqueToPercentStyle(node: MapNode): React.CSSProperties {
@@ -645,6 +645,7 @@ export function MapTab({ data, dayType }: MapTabProps) {
             <div className="vmap-idle-hint">
               <span>Торкніться 2 станцій для маршруту</span>
               <span>Подвійний тап — про станцію</span>
+              <span className="vmap-idle-disclaimer">Live-поїзди — орієнтовно за графіком</span>
             </div>
             <button
               type="button"
@@ -656,12 +657,6 @@ export function MapTab({ data, dayType }: MapTabProps) {
               <TrainFront size={14} />
               <span>Live-Поїзди</span>
             </button>
-          </div>
-        )}
-
-        {showTrains && (
-          <div className="vmap-live-note">
-            Рух поїздів побудовано лише за графіком і може не відповідати реальному.
           </div>
         )}
       </div>

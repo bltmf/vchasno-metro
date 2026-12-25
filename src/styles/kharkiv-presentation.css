@@ -15,8 +15,8 @@
   --kh-green: #00914d;
   --kh-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  margin: -4px -16px -116px;
-  padding-bottom: calc(108px + var(--app-safe-bottom));
+  margin: -4px -16px 0;
+  padding-bottom: 0;
   background: var(--kh-bg);
   color: var(--kh-ink);
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -928,6 +928,7 @@
   background: #040506;
   overflow: hidden;
   padding-top: 34px;
+  padding-bottom: calc(82px + var(--app-safe-bottom));
 }
 
 .kh-footer-grid {
@@ -998,7 +999,7 @@
 .kh-build-stamp {
   position: relative;
   z-index: 4;
-  padding: 14px 20px 24px;
+  padding: 14px 20px 10px;
   font-family: ui-monospace, 'Cascadia Mono', monospace;
   font-size: 10px;
   line-height: 1.45;
