@@ -403,6 +403,19 @@ export function PlanTab({
         </div>
       ) : null}
 
+      <div className="plan-source-note">
+        Розклад синхронізовано з metro.kharkiv.ua (оновлено{' '}
+        {data.updatedAt
+          ? new Date(data.updatedAt).toLocaleDateString('uk-UA', {
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+            })
+          : '—'}
+        ). У зв’язку з воєнним станом можливі оперативні зміни у графіку руху. Незалежний
+        авторський проєкт.
+      </div>
+
       <ReminderModal
         open={reminderOpen}
         onClose={() => setReminderOpen(false)}

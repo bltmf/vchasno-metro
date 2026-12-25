@@ -98,6 +98,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html.tab-map-locked,
+html.tab-map-locked body {
+  height: 100%;
+  overflow: hidden;
+}
+
 button,
 input {
   font-family: inherit;
@@ -127,6 +133,30 @@ input {
   flex-direction: column;
   padding-top: var(--app-safe-top);
   padding-bottom: calc(108px + var(--app-safe-bottom));
+}
+
+.app-shell[data-tab='map'] {
+  height: min(100dvh, var(--app-vh, 100dvh));
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: calc(82px + var(--app-safe-bottom));
+}
+
+.app-shell[data-tab='map'] .app-content {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 10px 4px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell[data-tab='map'] .app-content > div {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Progressive frosted blur + fade veils under top Telegram controls & bottom nav/system bar */
@@ -489,6 +519,23 @@ input {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.time-wheel-hint {
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 2px 8px 0;
+}
+
+.plan-source-note {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 6px 8px 2px;
+  opacity: 0.84;
 }
 
 .ios-wheel-stage {
@@ -1523,19 +1570,16 @@ input {
 }
 
 .vmap-standalone {
-  margin: -6px -10px -42px;
-  height: calc(var(--app-vh, 100dvh) - 148px - var(--app-safe-top) - var(--app-safe-bottom));
-  min-height: 360px;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
   overflow: visible;
-}
-
-[data-fullscreen='true'] .vmap-standalone {
-  height: calc(var(--app-vh, 100dvh) - 138px - var(--app-safe-top) - var(--app-safe-bottom));
 }
 
 .vmap-stage-wrap {
@@ -1731,16 +1775,25 @@ input {
   cursor: pointer;
 }
 
-/* Fixed-height bottom bar slot lowered snugly near the bottom nav dock with unclipped shadow */
+/* Compact bottom bar slot sitting snugly above bottom-nav with zero vertical overflow */
 .vmap-bar-slot {
   width: 100%;
-  height: 58px;
   flex-shrink: 0;
-  padding: 0 10px;
+  padding: 2px 4px 2px;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   overflow: visible;
+}
+
+.vmap-live-note {
+  font-size: 9.5px;
+  line-height: 1.25;
+  color: var(--text-muted);
+  opacity: 0.78;
+  text-align: center;
+  padding: 0 4px;
 }
 
 /* Compact floating Liquid Glass route summary bar */

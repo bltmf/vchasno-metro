@@ -998,65 +998,9 @@
 .kh-build-stamp {
   position: relative;
   z-index: 4;
-  padding: 14px 20px 18px;
+  padding: 14px 20px 24px;
   font-family: ui-monospace, 'Cascadia Mono', monospace;
   font-size: 10px;
   line-height: 1.45;
   color: #8e969f;
-}
-
-/* Compact editorial Mini App settings bar at the very bottom (matches kharkiv-metro style) */
-.kh-app-bar {
-  position: relative;
-  z-index: 4;
-  border-top: 1px solid var(--kh-hairline);
-  padding: 18px 20px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: #030405;
-}
-
-.kh-app-bar-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.kh-app-bar-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--kh-muted);
-}
-
-.kh-theme-pair {
-  display: inline-flex;
-  gap: 6px;
-}
-
-.kh-theme-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 11px;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: transparent;
-  color: #a9b1ba;
-  cursor: pointer;
-}
-
-.kh-theme-btn.is-active {
-  background: #f3f4f6;
-  color: #050607;
-  border-color: #f3f4f6;
-}
-
-.kh-source-stamp {
-  font-size: 11px;
-  line-height: 1.48;
-  color: #7d858e;
 }

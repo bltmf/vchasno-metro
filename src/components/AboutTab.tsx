@@ -1,15 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, Maximize2, Moon, Play, Sun } from 'lucide-react';
-import type { ThemeMode } from '../types';
+import { ArrowDown, Maximize2, Play } from 'lucide-react';
 import { hapticSelect } from '../lib/telegram';
 import { ShowcaseLightbox, type LightboxItem } from './ShowcaseLightbox';
 import '../styles/kharkiv-presentation.css';
-
-interface AboutTabProps {
-  themeMode: ThemeMode;
-  onChangeTheme: (mode: ThemeMode) => void;
-  updatedAt?: string;
-}
 
 const BASE = `${import.meta.env.BASE_URL}showcase/`;
 
@@ -177,16 +170,16 @@ const DOOR_CHAPTERS = [
     tab: 'Лінія 2 · Салтівська',
     aura: 'rgba(13, 121, 175, 0.26)',
     src: `${BASE}strip-sl-1.webp`,
-    muted: 'Салтівська лінія',
-    bright: 'у чистому ритмі.',
+    muted: 'У чистому ритмі:',
+    bright: 'Салтівська лінія.',
     text: '8 станцій від «Салтівської» до «Історичного музею» з миттєво зчитуваними вузлами переходу на Олексіївську та Холодногірсько-Заводську лінії.',
   },
   {
     tab: 'Лінія 3 · Олексіївська',
     aura: 'rgba(0, 145, 77, 0.24)',
     src: `${BASE}strip-al-1.webp`,
-    muted: 'Олексіївська лінія:',
-    bright: 'від «Перемоги» до «Метробудівників».',
+    muted: 'Поїзд до нашої Перемоги:',
+    bright: 'Олексіївська лінія.',
     text: '9 станцій із вузлами переходу «Держпром / Університет» і «Метробудівників / Спортивна». Усі три наддверні схеми витримані в єдиній пропорційній висоті.',
   },
   {
@@ -320,7 +313,7 @@ function StaticBayerDither({ mode }: { mode: 'hero' | 'footer' }) {
   return <canvas ref={canvasRef} className="kh-dither" aria-hidden="true" />;
 }
 
-export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps) {
+export function AboutTab() {
   const [morphVal, setMorphVal] = useState<number>(0);
   const [carStep, setCarStep] = useState<number>(0);
   const [lobbyStep, setLobbyStep] = useState<number>(0);
@@ -436,14 +429,6 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
       }
     },
   });
-
-  const formattedDate = updatedAt
-    ? new Date(updatedAt).toLocaleDateString('uk-UA', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      })
-    : '—';
 
   const activeCar = CAR_CHAPTERS[carStep];
   const activeLobby = LOBBY_CHAPTERS[lobbyStep];
@@ -878,22 +863,24 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
             </div>
           )}
 
-          <button
-            type="button"
-            className="kh-expand-btn"
-            style={{ top: 10 }}
-            onClick={() => {
-              hapticSelect();
-              setLightbox({
-                src: activeDoor.src,
-                title: `${activeDoor.muted} ${activeDoor.bright}`,
-                bg: '#06080a',
-              });
-            }}
-            aria-label="Відкрити наддверну схему"
-          >
-            <Maximize2 size={15} />
-          </button>
+          {doorStep < 3 && (
+            <button
+              type="button"
+              className="kh-expand-btn"
+              style={{ top: 10 }}
+              onClick={() => {
+                hapticSelect();
+                setLightbox({
+                  src: activeDoor.src,
+                  title: `${activeDoor.muted} ${activeDoor.bright}`,
+                  bg: '#06080a',
+                });
+              }}
+              aria-label="Відкрити наддверну схему"
+            >
+              <Maximize2 size={15} />
+            </button>
+          )}
         </div>
 
         <div className="kh-frame kh-doors-foot">
@@ -1124,42 +1111,6 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
 
         <div className="kh-build-stamp">
           ХАРКІВСЬКИЙ МЕТРОПОЛІТЕН · ІНІЦІАТИВНИЙ КОНЦЕПТ НАВІГАЦІЇ · ТИМОФІЙ Б. (BL.TMF)
-        </div>
-
-        {/* Compact editorial app theme & schedule bar */}
-        <div className="kh-app-bar">
-          <div className="kh-app-bar-row">
-            <span className="kh-app-bar-label">Тема «Вчасно»</span>
-            <div className="kh-theme-pair">
-              <button
-                type="button"
-                className={`kh-theme-btn ${themeMode === 'light' ? 'is-active' : ''}`}
-                onClick={() => {
-                  hapticSelect();
-                  onChangeTheme('light');
-                }}
-              >
-                <Sun size={13} />
-                Світла
-              </button>
-              <button
-                type="button"
-                className={`kh-theme-btn ${themeMode === 'dark' ? 'is-active' : ''}`}
-                onClick={() => {
-                  hapticSelect();
-                  onChangeTheme('dark');
-                }}
-              >
-                <Moon size={13} />
-                Темна
-              </button>
-            </div>
-          </div>
-
-          <div className="kh-source-stamp">
-            Розклад синхронізовано з metro.kharkiv.ua (оновлено {formattedDate}). У зв’язку з
-            воєнним станом можливі оперативні зміни у графіку руху. Незалежний авторський проєкт.
-          </div>
         </div>
       </footer>
 

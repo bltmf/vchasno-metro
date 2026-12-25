@@ -251,6 +251,9 @@ export function DateTimeBlock({
         <div className={`collapse-grid ${timeExpanded ? 'open' : ''}`}>
           <div className="collapse-grid-inner">
             <div className="time-wheel-pill">
+              <div className="time-wheel-hint">
+                Оберіть лише час виїзду або час прибуття — обидва одночасно задати не можна.
+              </div>
               <IosTimeWheel
                 hour={wheelHour}
                 minute={wheelMinute}

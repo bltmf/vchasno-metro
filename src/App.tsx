@@ -141,6 +141,15 @@ export function App() {
   const dayType: DayType = dayTypeFromDate(selectedDate);
 
   useEffect(() => {
+    const isMap = activeTab === 'map';
+    document.documentElement.classList.toggle('tab-map-locked', isMap);
+    if (isMap) window.scrollTo({ top: 0 });
+    return () => {
+      document.documentElement.classList.remove('tab-map-locked');
+    };
+  }, [activeTab]);
+
+  useEffect(() => {
     initTelegramApp();
     const unbindSafeAreas = bindTelegramSafeAreas();
 
@@ -296,13 +305,7 @@ export function App() {
 
               {activeTab === 'map' && <MapTab data={scheduleData} dayType={dayType} />}
 
-              {activeTab === 'about' && (
-                <AboutTab
-                  themeMode={themeMode}
-                  onChangeTheme={handleChangeTheme}
-                  updatedAt={scheduleData?.updatedAt}
-                />
-              )}
+              {activeTab === 'about' && <AboutTab />}
             </motion.div>
           </AnimatePresence>
         </main>

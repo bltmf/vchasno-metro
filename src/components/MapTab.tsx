@@ -654,8 +654,14 @@ export function MapTab({ data, dayType }: MapTabProps) {
             >
               <span className="vmap-live-dot" aria-hidden="true" />
               <TrainFront size={14} />
-              <span>Поїзди</span>
+              <span>Live-Поїзди</span>
             </button>
+          </div>
+        )}
+
+        {showTrains && (
+          <div className="vmap-live-note">
+            Рух поїздів побудовано лише за графіком і може не відповідати реальному.
           </div>
         )}
       </div>
