@@ -936,7 +936,7 @@ export function AboutTab({ themeMode, onChangeTheme, updatedAt }: AboutTabProps)
               loading="lazy"
             />
             <div className="kh-wall-sheen" aria-hidden="true" />
-            <div className="kh-wall-hint">Торкніться для огляду · до 360%</div>
+            <div className="kh-wall-hint">Торкніться · вільний зум двома пальцями</div>
           </div>
 
           <div className="kh-frost">
