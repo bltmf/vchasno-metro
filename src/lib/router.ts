@@ -7,6 +7,7 @@ import type {
   ScheduleData,
   Station,
   TimeMode,
+  TransferRule,
   TripOption,
 } from '../types';
 
@@ -118,6 +119,29 @@ function findTransferBetweenLines(
   return null;
 }
 
+/** Returns the walk between two stations of the same transfer hub, if they form one. */
+export function findHubWalk(data: ScheduleData, fromId: string, toId: string): TransferRule | null {
+  return (
+    data.transfers.find(
+      (tr) =>
+        (tr.from === fromId && tr.to === toId) || (tr.from === toId && tr.to === fromId)
+    ) ?? null
+  );
+}
+
+/** Walks inside a transfer hub before the first train and after the last one. */
+export function getEdgeWalks(trip: TripOption): {
+  before: RouteTransfer | null;
+  after: RouteTransfer | null;
+} {
+  const firstLeg = trip.legs[0];
+  const lastLeg = trip.legs[trip.legs.length - 1];
+  return {
+    before: trip.transfers.find((t) => t.toStation.id === firstLeg.fromStation.id) ?? null,
+    after: trip.transfers.find((t) => t.fromStation.id === lastLeg.toStation.id) ?? null,
+  };
+}
+
 function buildOneTransferTrips(
   data: ScheduleData,
   dayType: DayType,
@@ -134,8 +158,6 @@ function buildOneTransferTrips(
 
   const { hubA: hub1, hubB: hub2, minutes: walkMin } = link;
   const options: TripOption[] = [];
-
-  if (fromSt.id === hub1.id && toSt.id === hub2.id) return [];
 
   if (fromSt.id === hub1.id) {
     const term2 = getTerminalForRide(toLine, hub2, toSt);
@@ -368,7 +390,7 @@ function buildAllCandidateTrips(
   toId: string,
   entryBufferMinutes: number
 ): TripOption[] {
-  if (fromId === toId) return [];
+  if (fromId === toId || findHubWalk(data, fromId, toId)) return [];
   const lineMap = getLineMap(data);
   const stationById = new Map<string, Station>();
   for (const l of lineMap.values()) {

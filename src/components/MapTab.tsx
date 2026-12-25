@@ -10,6 +10,7 @@ import {
   findBestMapRoute,
   type MapNode,
 } from '../lib/mapGeometry';
+import { kyivNow } from '../lib/kyivTime';
 import { STATION_TICKS } from '../lib/stationTicks';
 import { MAP_DECOR_ICONS } from '../lib/mapDecorations';
 import { computeLiveTrains, type LiveTrainMarker } from '../lib/liveTrains';
@@ -99,12 +100,12 @@ export function MapTab({ data, dayType }: MapTabProps) {
     const update = (nowMs: number) => {
       if (!document.hidden && (lastTick === 0 || nowMs - lastTick >= 55)) {
         lastTick = nowMs;
-        setLiveTrains(computeLiveTrains(data, new Date()));
+        setLiveTrains(computeLiveTrains(data, kyivNow()));
       }
       rafId = requestAnimationFrame(update);
     };
 
-    setLiveTrains(computeLiveTrains(data, new Date()));
+    setLiveTrains(computeLiveTrains(data, kyivNow()));
     rafId = requestAnimationFrame(update);
     return () => cancelAnimationFrame(rafId);
   }, [showTrains, data, inspectedNode]);

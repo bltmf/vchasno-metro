@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { ArrowUpDown, Bell, BellRing, Share2, Sparkles } from 'lucide-react';
 import type { DayType, ScheduleData, Station, TimeMode } from '../types';
-import { calculateTrips, formatMin } from '../lib/router';
+import { loadReminders, saveReminders, type ActiveReminder } from '../lib/reminders';
+import { calculateTrips, findHubWalk, formatMin, getEdgeWalks } from '../lib/router';
 import { getTg, hapticImpact, hapticSelect } from '../lib/telegram';
 import { DateTimeBlock } from './DateTimeBlock';
 import { StationComboField } from './StationComboField';
-import { ReminderModal, type ActiveReminderSummary } from './ReminderModal';
+import { ReminderModal } from './ReminderModal';
 
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -60,7 +61,9 @@ export function PlanTab({
   const [swipeEpoch, setSwipeEpoch] = useState<number>(0);
   const [swapCount, setSwapCount] = useState<number>(0);
   const [reminderOpen, setReminderOpen] = useState<boolean>(false);
-  const [activeReminder, setActiveReminder] = useState<ActiveReminderSummary | null>(null);
+  const [reminders, setReminders] = useState<ActiveReminder[]>(loadReminders);
+
+  useEffect(() => saveReminders(reminders), [reminders]);
 
   const stationMap = useMemo(() => {
     const m = new Map<string, Station>();
@@ -81,6 +84,14 @@ export function PlanTab({
       : calc?.recommendedIndex ?? 0;
 
   const activeTrip = calc?.alternatives[activeIdx] ?? null;
+  const edgeWalks = activeTrip ? getEdgeWalks(activeTrip) : null;
+  const hubWalk = fromId && toId ? findHubWalk(data, fromId, toId) : null;
+
+  const tripKey = activeTrip
+    ? [selectedDate.toDateString(), fromId, toId, activeTrip.boardFirstTrainMin].join('|')
+    : '';
+  const activeReminder =
+    reminders.find((r) => r.tripKey === tripKey && r.mainAtMs > Date.now()) ?? null;
 
   const selectAlternative = (nextIdx: number) => {
     if (!calc || nextIdx < 0 || nextIdx >= calc.alternatives.length || nextIdx === activeIdx) return;
@@ -118,7 +129,9 @@ export function PlanTab({
     hapticImpact('medium');
     const fromName = stationMap.get(fromId)?.name ?? '';
     const toName = stationMap.get(toId)?.name ?? '';
-    const text = `Вчасно · Метро Харків\n${fromName} → ${toName}\nПосадка о ${formatMin(
+    const walk = getEdgeWalks(activeTrip).before;
+    const walkText = walk ? `Перехід на «${walk.toStation.name}» ~${walk.walkMinutes} хв · ` : '';
+    const text = `Вчасно · Метро Харків\n${fromName} → ${toName}\n${walkText}Посадка о ${formatMin(
       activeTrip.boardFirstTrainMin
     )} · Прибуття о ${formatMin(activeTrip.exitSurfaceMin)} (${activeTrip.totalMinutes} хв)`;
     const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(
@@ -209,6 +222,13 @@ export function PlanTab({
         >
           Оберіть різні початкову та кінцеву станції
         </div>
+      ) : hubWalk ? (
+        <div
+          className="glass-card"
+          style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: 14 }}
+        >
+          Це один пересадковий вузол: пішки переходом ~{hubWalk.minutes} хв, поїзд не потрібен
+        </div>
       ) : activeTrip && calc ? (
         <div className="glass-card tab-pane">
           {calc.afterCloseNotice && (
@@ -278,7 +298,9 @@ export function PlanTab({
                       <div className="hero-enter-label">
                         {activeTrip.clampedTo22Close
                           ? 'Зайти у вестибюль до'
-                          : 'Посадка на платформі'}
+                          : edgeWalks?.before
+                            ? 'Початок переходу'
+                            : 'Посадка на платформі'}
                       </div>
                       <div className="hero-enter-time">{formatMin(activeTrip.enterLobbyMin)}</div>
                     </div>
@@ -326,6 +348,14 @@ export function PlanTab({
                 )}
 
                 <div className="timeline">
+                  {edgeWalks?.before && (
+                    <div className="transfer-pill">
+                      <span>
+                        Перехід на «{edgeWalks.before.toStation.name}»:{' '}
+                        <strong>{edgeWalks.before.walkMinutes} хв</strong>
+                      </span>
+                    </div>
+                  )}
                   {activeTrip.legs.map((leg, i) => {
                     const prevTransfer = i > 0 ? activeTrip.transfers[i - 1] : null;
                     const transferTotalMin = prevTransfer
@@ -368,6 +398,14 @@ export function PlanTab({
                       </div>
                     );
                   })}
+                  {edgeWalks?.after && (
+                    <div className="transfer-pill">
+                      <span>
+                        Перехід на «{edgeWalks.after.toStation.name}»:{' '}
+                        <strong>{edgeWalks.after.walkMinutes} хв</strong>
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {activeTrip.requiresBefore22Entry && (
@@ -423,7 +461,12 @@ export function PlanTab({
         fromName={fromId ? stationMap.get(fromId)?.name ?? '' : ''}
         toName={toId ? stationMap.get(toId)?.name ?? '' : ''}
         trip={activeTrip}
-        onScheduled={(summary) => setActiveReminder(summary)}
+        tripKey={tripKey}
+        reminder={activeReminder}
+        onScheduled={(next) =>
+          setReminders((prev) => [...prev.filter((r) => r.tripKey !== next.tripKey), next])
+        }
+        onCancelled={(id) => setReminders((prev) => prev.filter((r) => r.id !== id))}
       />
     </div>
   );

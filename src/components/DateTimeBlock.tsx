@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { DayType, TimeMode } from '../types';
+import { kyivNow } from '../lib/kyivTime';
 import { hapticImpact, hapticSelect } from '../lib/telegram';
 import { IosTimeWheel } from './IosTimeWheel';
 
@@ -91,7 +92,7 @@ export function DateTimeBlock({
   targetTime,
   onChangeTimeModeAndValue,
 }: DateTimeBlockProps) {
-  const today = stripTime(new Date());
+  const today = stripTime(kyivNow());
   const isToday = isSameDay(selectedDate, today);
 
   const [calOpen, setCalOpen] = useState(false);
@@ -146,7 +147,7 @@ export function DateTimeBlock({
 
     let nextTime = liveTimeRef.current;
     if (mode === 'departAt' && isToday) {
-      const n = new Date();
+      const n = kyivNow();
       if (n.getHours() < 22) {
         nextTime = toHHMM(n.getHours(), n.getMinutes());
       }
@@ -159,7 +160,7 @@ export function DateTimeBlock({
 
   const handleNowClick = () => {
     hapticImpact('light');
-    const n = new Date();
+    const n = kyivNow();
     const nowStr = toHHMM(n.getHours(), n.getMinutes());
     setLiveTime(nowStr);
     liveTimeRef.current = nowStr;

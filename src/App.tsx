@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { CalendarClock, Info, Map as MapIcon, Moon, Sun } from 'lucide-react';
 import type { DayType, ScheduleData, TabId, ThemeMode, TimeMode } from './types';
+import { kyivNow } from './lib/kyivTime';
 import { formatMin } from './lib/router';
 import {
   bindTelegramSafeAreas,
@@ -26,7 +27,7 @@ interface PersistedPlanState {
 }
 
 function getTodayDate(): Date {
-  const n = new Date();
+  const n = kyivNow();
   return new Date(n.getFullYear(), n.getMonth(), n.getDate());
 }
 
@@ -46,7 +47,7 @@ function parseISOOrToday(iso?: string): Date {
 }
 
 function getDefaultTargetTime(): string {
-  const now = new Date();
+  const now = kyivNow();
   const total = now.getHours() * 60 + now.getMinutes();
   if (total >= 5 * 60 + 30 && total <= 20 * 60 + 45) {
     const rounded = Math.ceil((total + 45) / 5) * 5;

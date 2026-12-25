@@ -27,6 +27,7 @@ interface TelegramWebApp {
   offEvent?: (eventType: string, callback: () => void) => void;
   openTelegramLink?: (url: string) => void;
   openLink?: (url: string) => void;
+  requestWriteAccess?: (callback: (granted: boolean) => void) => void;
   HapticFeedback?: {
     impactOccurred: (style: 'light' | 'medium' | 'heavy' | 'rigid' | 'soft') => void;
     selectionChanged: () => void;

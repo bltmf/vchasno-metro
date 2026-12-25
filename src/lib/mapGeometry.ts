@@ -1,4 +1,5 @@
 import type { DayType, RouteLeg, ScheduleData, TripOption } from '../types';
+import { kyivNow } from './kyivTime';
 import { calculateTrips } from './router';
 
 export interface PlaqueBox {
@@ -313,7 +314,7 @@ export function findBestMapRoute(
 ): TripOption | null {
   if (startNode.id === endNode.id) return null;
 
-  const now = new Date();
+  const now = kyivNow();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const refTime =
     nowMin >= 6 * 60 && nowMin <= 21 * 60

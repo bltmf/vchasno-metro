@@ -898,11 +898,6 @@ input {
   color: var(--vmap-green-text);
 }
 
-.rem-status-info {
-  background: var(--accent-soft);
-  color: var(--text-primary);
-}
-
 .rem-status-err {
   background: var(--warn-bg);
   color: var(--warn-text);
@@ -933,6 +928,26 @@ input {
 
 .rem-submit-btn:not(:disabled):active {
   transform: scale(0.97);
+}
+
+.rem-cancel-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--glass-bg-inner);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.rem-cancel-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Station 2-step unified expandable glass card */

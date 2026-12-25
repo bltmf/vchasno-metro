@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, BellRing, Check, Clock, X } from 'lucide-react';
+import { Bell, BellOff, BellRing, Check, Clock, X } from 'lucide-react';
 import type { TripOption } from '../types';
-import { formatMin } from '../lib/router';
-import { getTg, hapticImpact, hapticSelect } from '../lib/telegram';
+import { formatKyivClock, kyivTimeToMs } from '../lib/kyivTime';
+import {
+  cancelReminder,
+  createReminder,
+  type ActiveReminder,
+  type ReminderError,
+} from '../lib/reminders';
+import { formatMin, getEdgeWalks } from '../lib/router';
+import { hapticImpact, hapticSelect } from '../lib/telegram';
 import { KineticWheelColumn } from './IosTimeWheel';
-
-export interface ActiveReminderSummary {
-  leadMin: number;
-  doubleReminder: boolean;
-  mainAtMs: number;
-  firstAtMs: number | null;
-  syncedToBot: boolean;
-}
 
 interface ReminderModalProps {
   open: boolean;
@@ -22,22 +21,29 @@ interface ReminderModalProps {
   fromName: string;
   toName: string;
   trip: TripOption | null;
-  onScheduled: (summary: ActiveReminderSummary) => void;
+  tripKey: string;
+  /** Reminder already set for this trip */
+  reminder: ActiveReminder | null;
+  onScheduled: (reminder: ActiveReminder) => void;
+  onCancelled: (id: string) => void;
 }
 
 const LEAD_PRESETS = [10, 15, 20, 30, 45, 60];
 const MAX_LEAD_MIN = 120; // 1..120 minutes
+
+const ERROR_TEXT: Record<ReminderError, string> = {
+  cannot_message:
+    'Бот не може вам написати. Відкрийте чат @vchasno_khmetro_bot, натисніть «Старт» і спробуйте ще раз.',
+  too_many: 'Забагато активних нагадувань. Скасуйте зайві та спробуйте ще раз.',
+  in_past: 'Обраний час нагадування вже минув — зменшіть інтервал або оберіть інший рейс.',
+  unavailable: 'Не вдалося зв’язатися із сервером бота. Спробуйте ще раз трохи згодом.',
+};
 
 function formatLeadLabel(min: number): string {
   if (min < 60) return `${min} хв`;
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m === 0 ? `${h} год` : `${h} год ${String(m).padStart(2, '0')} хв`;
-}
-
-function formatClockFromMs(ms: number): string {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 export function ReminderModal({
@@ -47,19 +53,28 @@ export function ReminderModal({
   fromName,
   toName,
   trip,
+  tripKey,
+  reminder,
   onScheduled,
+  onCancelled,
 }: ReminderModalProps) {
   const [leadMin, setLeadMin] = useState<number>(15);
   const [doubleReminder, setDoubleReminder] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'info' | 'err'; text: string } | null>(
-    null
-  );
+  const [statusMsg, setStatusMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setStatusMsg(null);
     setSubmitting(false);
+    if (reminder) {
+      setLeadMin(reminder.leadMin);
+      setDoubleReminder(reminder.firstAtMs !== null);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
@@ -74,24 +89,11 @@ export function ReminderModal({
 
   const timing = useMemo(() => {
     if (!trip) return null;
-    const base = new Date(
-      selectedDate.getFullYear(),
-      selectedDate.getMonth(),
-      selectedDate.getDate(),
-      0,
-      0,
-      0,
-      0
-    );
-    const platformMin = trip.boardFirstTrainMin;
-    const platformAtMs = base.getTime() + platformMin * 60_000;
-    const mainAtMs = platformAtMs - leadMin * 60_000;
+    const mainAtMs = kyivTimeToMs(selectedDate, trip.enterLobbyMin) - leadMin * 60_000;
     const firstAtMs = doubleReminder ? mainAtMs - 5 * 60_000 : null;
     const nowMs = Date.now();
 
     return {
-      platformMin,
-      platformAtMs,
       mainAtMs,
       firstAtMs,
       mainInPast: mainAtMs <= nowMs + 15_000,
@@ -99,83 +101,66 @@ export function ReminderModal({
     };
   }, [trip, selectedDate, leadMin, doubleReminder]);
 
+  const walkBefore = trip ? getEdgeWalks(trip).before : null;
+  const boardStation = walkBefore?.toStation.name ?? fromName;
+  const anchorText = trip?.clampedTo22Close
+    ? 'до закриття входу'
+    : walkBefore
+      ? 'до початку переходу'
+      : 'до посадки';
+
   const handleConfirm = async () => {
-    if (!trip || !timing || timing.mainInPast) return;
+    if (!trip || !timing) return;
+    if (timing.mainAtMs <= Date.now()) {
+      setStatusMsg({ kind: 'err', text: ERROR_TEXT.in_past });
+      return;
+    }
     hapticImpact('medium');
     setSubmitting(true);
     setStatusMsg(null);
 
-    const apiUrl =
-      (import.meta.env.VITE_REMINDER_API_URL as string | undefined)?.trim() ||
-      'https://vchasno-reminders.timofey23092004.workers.dev';
-    const tg = getTg();
-    const payload = {
-      initData: tg?.initData ?? '',
-      chatId: tg?.initDataUnsafe?.user?.id ?? null,
+    const { mainAtMs } = timing;
+    const firstAtMs = timing.firstInPast ? null : timing.firstAtMs;
+    const res = await createReminder({
       fromName,
       toName,
+      boardStation,
       boardTime: formatMin(trip.boardFirstTrainMin),
       arriveTime: formatMin(trip.exitSurfaceMin),
+      lobbyCloses: Boolean(trip.clampedTo22Close),
       leadMin,
-      doubleReminder: doubleReminder && !timing.firstInPast,
-      firstAtMs: doubleReminder && !timing.firstInPast ? timing.firstAtMs : null,
-      mainAtMs: timing.mainAtMs,
-    };
+      firstAtMs,
+      mainAtMs,
+    });
+    setSubmitting(false);
 
-    if (apiUrl) {
-      try {
-        const res = await fetch(`${apiUrl.replace(/\/$/, '')}/api/reminders`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const summary: ActiveReminderSummary = {
-          leadMin,
-          doubleReminder: payload.doubleReminder,
-          mainAtMs: timing.mainAtMs,
-          firstAtMs: payload.firstAtMs,
-          syncedToBot: true,
-        };
-        onScheduled(summary);
-        setStatusMsg({
-          kind: 'ok',
-          text: payload.firstAtMs
-            ? `Готово! Бот нагадає о ${formatClockFromMs(payload.firstAtMs)} та ${formatClockFromMs(
-                timing.mainAtMs
-              )}.`
-            : `Готово! Бот надішле нагадування у чат о ${formatClockFromMs(timing.mainAtMs)}.`,
-        });
-        window.setTimeout(() => onClose(), 1200);
-      } catch {
-        setStatusMsg({
-          kind: 'err',
-          text: 'Не вдалося зв’язатися із сервером бота. Спробуйте ще раз трохи згодом.',
-        });
-      } finally {
-        setSubmitting(false);
-      }
+    if (!res.ok) {
+      setStatusMsg({ kind: 'err', text: ERROR_TEXT[res.error] });
       return;
     }
-
-    // No bot backend URL configured yet — save locally & inform honestly
-    const summary: ActiveReminderSummary = {
-      leadMin,
-      doubleReminder: payload.doubleReminder,
-      mainAtMs: timing.mainAtMs,
-      firstAtMs: payload.firstAtMs,
-      syncedToBot: false,
-    };
-    onScheduled(summary);
-    setSubmitting(false);
+    onScheduled({ id: res.id, tripKey, leadMin, mainAtMs, firstAtMs });
     setStatusMsg({
-      kind: 'info',
-      text: `Час збережено (${
-        payload.firstAtMs
-          ? `${formatClockFromMs(payload.firstAtMs)} і ${formatClockFromMs(timing.mainAtMs)}`
-          : formatClockFromMs(timing.mainAtMs)
-      }). Для відправки ботом у чат потрібно підключити сервер нагадувань.`,
+      kind: 'ok',
+      text: firstAtMs
+        ? `Готово! Бот нагадає о ${formatKyivClock(firstAtMs)} та ${formatKyivClock(mainAtMs)}.`
+        : `Готово! Бот надішле нагадування у чат о ${formatKyivClock(mainAtMs)}.`,
     });
+    window.setTimeout(onClose, 1200);
+  };
+
+  const handleCancel = async () => {
+    if (!reminder) return;
+    hapticImpact('light');
+    setSubmitting(true);
+    setStatusMsg(null);
+    const cancelled = await cancelReminder(reminder.id);
+    setSubmitting(false);
+    if (!cancelled) {
+      setStatusMsg({ kind: 'err', text: ERROR_TEXT.unavailable });
+      return;
+    }
+    onCancelled(reminder.id);
+    onClose();
   };
 
   return createPortal(
@@ -235,13 +220,22 @@ export function ReminderModal({
               </div>
               <div className="rem-route-sub">
                 <Clock size={12} />
-                <span>Посадка на платформі о {formatMin(trip.boardFirstTrainMin)}</span>
+                <span>
+                  Посадка на «{boardStation}» о {formatMin(trip.boardFirstTrainMin)}
+                </span>
               </div>
+              {trip.clampedTo22Close && (
+                <div className="rem-route-sub">
+                  <span>
+                    Зайти у вестибюль до {formatMin(trip.enterLobbyMin)} — потім вхід зачинено
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Lead time selector */}
             <div className="rem-lead-section">
-              <div className="rem-section-label">За скільки до посадки нагадати?</div>
+              <div className="rem-section-label">За скільки {anchorText} нагадати?</div>
 
               <div className="rem-presets">
                 {LEAD_PRESETS.map((m) => (
@@ -267,7 +261,7 @@ export function ReminderModal({
                   width={180}
                   formatItem={(idx) => formatLeadLabel(idx + 1)}
                   isOpen={open}
-                  ariaLabel="Час нагадування до посадки"
+                  ariaLabel="Інтервал нагадування"
                   onValueTick={(idx) => setLeadMin(idx + 1)}
                   onSettled={(idx) => setLeadMin(idx + 1)}
                 />
@@ -307,7 +301,7 @@ export function ReminderModal({
                   {doubleReminder && timing.firstAtMs !== null && !timing.firstInPast && (
                     <div className="rem-preview-line">
                       <span className="rem-preview-time">
-                        {formatClockFromMs(timing.firstAtMs)}
+                        {formatKyivClock(timing.firstAtMs)}
                       </span>
                       <span className="rem-preview-desc">
                         Перше нагадування · час збиратися (+5 хв)
@@ -315,9 +309,9 @@ export function ReminderModal({
                     </div>
                   )}
                   <div className="rem-preview-line is-main">
-                    <span className="rem-preview-time">{formatClockFromMs(timing.mainAtMs)}</span>
+                    <span className="rem-preview-time">{formatKyivClock(timing.mainAtMs)}</span>
                     <span className="rem-preview-desc">
-                      Виходити на «{fromName}» (за {formatLeadLabel(leadMin)} до поїзда)
+                      Виходити на «{fromName}» (за {formatLeadLabel(leadMin)} {anchorText})
                     </span>
                   </div>
                 </>
@@ -335,8 +329,26 @@ export function ReminderModal({
               onClick={handleConfirm}
             >
               <Bell size={16} />
-              <span>{submitting ? 'Надсилаємо боту...' : 'Поставити нагадування'}</span>
+              <span>
+                {submitting
+                  ? 'Надсилаємо боту...'
+                  : reminder
+                    ? 'Змінити нагадування'
+                    : 'Поставити нагадування'}
+              </span>
             </button>
+
+            {reminder && (
+              <button
+                type="button"
+                className="rem-cancel-btn"
+                disabled={submitting}
+                onClick={handleCancel}
+              >
+                <BellOff size={15} />
+                <span>Скасувати нагадування</span>
+              </button>
+            )}
           </motion.div>
         </motion.div>
       )}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import type { DayType, DepartureEntry, MetroLine, ScheduleData, Station } from '../types';
 import type { MapNode } from '../lib/mapGeometry';
+import { kyivNow } from '../lib/kyivTime';
 import { STATION_INFO, type LandmarkLucideIcon } from '../lib/stationInfo';
 import { MAP_DECOR_ICONS } from '../lib/mapDecorations';
 import { STATION_PICTOGRAMS } from '../lib/stationPictograms';
@@ -32,12 +33,12 @@ interface StationInfoModalProps {
 }
 
 function getCurrentMinutes(): number {
-  const n = new Date();
+  const n = kyivNow();
   return n.getHours() * 60 + n.getMinutes();
 }
 
 function getTodayDayType(): DayType {
-  const dow = new Date().getDay();
+  const dow = kyivNow().getDay();
   return dow === 0 || dow === 6 ? 'weekend' : 'weekday';
 }
 
