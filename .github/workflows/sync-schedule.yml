@@ -25,6 +25,8 @@ jobs:
         run: node scripts/fetch-schedule.mjs
 
       - name: Commit & publish if schedule changed
+        env:
+          GH_PAGES_REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

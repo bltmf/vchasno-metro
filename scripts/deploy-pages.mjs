@@ -22,7 +22,8 @@ run('git config user.name "bltmf"');
 run('git config user.email "bltmf@users.noreply.github.com"');
 run('git add -A');
 run('git commit -m "deploy: gh-pages build"');
-run('git remote add origin https://github.com/bltmf/vchasno-metro.git');
+const remoteUrl = process.env.GH_PAGES_REMOTE || 'https://github.com/bltmf/vchasno-metro.git';
+run(`git remote add origin ${remoteUrl}`);
 run('git push -f origin gh-pages');
 
 fs.rmSync(tmpDir, { recursive: true, force: true });
