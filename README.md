@@ -156,5 +156,3 @@ npx wrangler deploy -c worker/wrangler.toml
 
 - **Ідея, дизайн навігації та проєкт:** Тимофій Б. (`bl.tmf`) — [GitHub](https://github.com/bltmf) · [Behance](https://www.behance.net/bl-tmf) · [@vchasno_khmetro_bot](https://t.me/vchasno_khmetro_bot)
 - **Офіційний розклад і фотографії станцій:** КП «Харківський метрополітен» ([metro.kharkiv.ua](https://www.metro.kharkiv.ua/)). Усі права на фотографії станцій та офіційні графіки належать їхнім правовласникам.
-
-> **Примітка:** «Вчасно» — незалежний ініціативний проєкт. У зв’язку з воєнним станом можливі оперативні зміни у графіку руху поїздів.
