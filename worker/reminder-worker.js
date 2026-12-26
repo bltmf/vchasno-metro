@@ -278,17 +278,45 @@ async function forwardBugReportToAdmin(env, adminId, msg, bodyText) {
   return true;
 }
 
+const BTN_OPEN_APP = '🚇 Відкрити «Вчасно»';
+const BTN_REMINDERS = '🔔 Нагадування';
+const BTN_BUG = '🐞 Повідомити про помилку';
+const BTN_CANCEL = '❌ Скасувати';
+const BTN_ADMIN_STATS = '📊 Статистика';
+const BTN_ADMIN_BANNED = '🚫 Заблоковані';
+
+function mainReplyKeyboard(isAdmin = false) {
+  const keyboard = [
+    [{ text: BTN_OPEN_APP, web_app: { url: MINI_APP_URL } }],
+    [{ text: BTN_REMINDERS }, { text: BTN_BUG }],
+  ];
+  if (isAdmin) {
+    keyboard.push([{ text: BTN_ADMIN_STATS }, { text: BTN_ADMIN_BANNED }]);
+  }
+  return {
+    keyboard,
+    resize_keyboard: true,
+    is_persistent: true,
+  };
+}
+
+function cancelReplyKeyboard() {
+  return {
+    keyboard: [[{ text: BTN_CANCEL }]],
+    resize_keyboard: true,
+    one_time_keyboard: true,
+  };
+}
+
 async function startBugFlow(env, chatId, userId, isAdmin) {
   if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
   await env.REMINDERS_KV.put(`bugstate:${userId}`, 'awaiting', { expirationTtl: 900 });
   await sendTelegramMessage(
     env.BOT_TOKEN,
     chatId,
-    `🐞 <b>Повідомити про помилку або ідею</b>\n\nОпишіть проблему одним повідомленням (можна прикріпити один або кілька скриншотів).\nЩоб скасувати — натисніть /cancel.`,
+    `🐞 <b>Повідомити про помилку або ідею</b>\n\nОпишіть проблему одним повідомленням (можна прикріпити один або кілька скриншотів).\nЩоб скасувати — натисніть «${BTN_CANCEL}» або /cancel.`,
     {
-      reply_markup: {
-        inline_keyboard: [[{ text: 'Скасувати', callback_data: 'bug_cancel' }]],
-      },
+      reply_markup: cancelReplyKeyboard(),
     }
   );
 }
@@ -406,7 +434,9 @@ async function handleCallbackQuery(cq, env, adminId) {
     await startBugFlow(env, chatId, userId, isAdmin);
   } else if (data === 'bug_cancel') {
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
-    await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Скасовано.');
+    await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Скасовано.', {
+      reply_markup: mainReplyKeyboard(isAdmin),
+    });
   }
 }
 
@@ -507,40 +537,37 @@ async function handleWebhookUpdate(update, env) {
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `🚇 <b>Вчасно · Метро Харків</b>\n\nПлануйте поїздки за актуальним розкладом, дивіться рух поїздів на схемі та ставте нагадування перед виходом.\n\nАктивні нагадування — /reminders · Повідомити про помилку — /bug.`,
+      `🚇 <b>Вчасно · Метро Харків</b>\n\nПлануйте поїздки за актуальним розкладом, дивіться рух поїздів на схемі та ставте нагадування перед виходом.\n\nКористуйтеся кнопками нижче або командами: /reminders · /bug.`,
       {
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: '🚇 Відкрити «Вчасно»', web_app: { url: MINI_APP_URL } }],
-            [{ text: '🐞 Повідомити про помилку', callback_data: 'bug_start' }],
-          ],
-        },
+        reply_markup: mainReplyKeyboard(isAdmin),
       }
     );
     return;
   }
 
-  // 2. /reminders — list & cancel active reminders in chat
-  if (text === '/reminders' || text.startsWith('/reminders@')) {
+  // 2. /reminders (or reply keyboard button) — list & cancel active reminders in chat
+  if (text === '/reminders' || text.startsWith('/reminders@') || text === BTN_REMINDERS) {
+    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
     await sendRemindersOverview(env, chatId, userId);
     return;
   }
 
-  // 3. /cancel
-  if (text === '/cancel') {
+  // 3. /cancel (or reply keyboard button)
+  if (text === '/cancel' || text === BTN_CANCEL) {
     const hadState = await env.REMINDERS_KV.get(`bugstate:${userId}`);
     await env.REMINDERS_KV.delete(`bugstate:${userId}`);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      hadState ? 'Відправку баг-репорту скасовано.' : 'Немає активної дії для скасування.'
+      hadState ? 'Відправку баг-репорту скасовано.' : 'Немає активної дії для скасування.',
+      { reply_markup: mainReplyKeyboard(isAdmin) }
     );
     return;
   }
 
-  // 4. /bug (supports `/bug` or `/bug опис помилки одразу`)
-  if (text === '/bug' || text.startsWith('/bug ')) {
-    const inlineReport = text.slice(4).trim();
+  // 4. /bug (supports `/bug`, `/bug опис помилки одразу`, or reply keyboard button)
+  if (text === '/bug' || text.startsWith('/bug ') || text === BTN_BUG) {
+    const inlineReport = text === BTN_BUG ? '' : text.slice(4).trim();
     if (!inlineReport) {
       await startBugFlow(env, chatId, userId, isAdmin);
       return;
@@ -554,7 +581,8 @@ async function handleWebhookUpdate(update, env) {
       chatId,
       delivered
         ? '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
-        : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз трохи згодом.'
+        : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз трохи згодом.',
+      { reply_markup: mainReplyKeyboard(isAdmin) }
     );
     return;
   }
@@ -631,10 +659,12 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  if (isAdmin && text === '/banned') {
+  if (isAdmin && (text === '/banned' || text === BTN_ADMIN_BANNED)) {
     const banKeys = await listAllKeys(env.REMINDERS_KV, 'bugban:');
     if (banKeys.length === 0) {
-      await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Список заблокованих порожній.');
+      await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Список заблокованих порожній.', {
+        reply_markup: mainReplyKeyboard(true),
+      });
       return;
     }
     const lines = [`🚫 <b>Заблоковані на /bug (${banKeys.length}):</b>`];
@@ -644,11 +674,13 @@ async function handleWebhookUpdate(update, env) {
       const tag = rec?.username ? ` (@${escapeHtml(rec.username)})` : '';
       lines.push(`• <code>${uid}</code>${tag} — <code>/unban ${uid}</code>`);
     }
-    await sendTelegramMessage(env.BOT_TOKEN, chatId, lines.join('\n'));
+    await sendTelegramMessage(env.BOT_TOKEN, chatId, lines.join('\n'), {
+      reply_markup: mainReplyKeyboard(true),
+    });
     return;
   }
 
-  if (isAdmin && text === '/stats') {
+  if (isAdmin && (text === '/stats' || text === BTN_ADMIN_STATS)) {
     const [users, bans, queued] = await Promise.all([
       listAllKeys(env.REMINDERS_KV, 'user:'),
       listAllKeys(env.REMINDERS_KV, 'bugban:'),
@@ -657,7 +689,8 @@ async function handleWebhookUpdate(update, env) {
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.length}</b>\n• Активних нагадувань у черзі: <b>${queued}</b>\n• Заблоковано на /bug: <b>${bans.length}</b>`
+      `📊 <b>Статистика «Вчасно»</b>\n• Користувачів у боті: <b>${users.length}</b>\n• Активних нагадувань у черзі: <b>${queued}</b>\n• Заблоковано на /bug: <b>${bans.length}</b>`,
+      { reply_markup: mainReplyKeyboard(true) }
     );
     return;
   }
@@ -729,7 +762,8 @@ async function handleWebhookUpdate(update, env) {
         chatId,
         delivered
           ? '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
-          : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз командою /bug.'
+          : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз командою /bug.',
+        { reply_markup: mainReplyKeyboard(isAdmin) }
       );
       return;
     }
@@ -747,7 +781,8 @@ async function handleWebhookUpdate(update, env) {
       chatId,
       delivered
         ? '✅ <b>Дякуємо!</b> Ваше повідомлення передано автору проєкту.'
-        : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз командою /bug.'
+        : '⚠️ Не вдалося передати повідомлення. Спробуйте ще раз командою /bug.',
+      { reply_markup: mainReplyKeyboard(isAdmin) }
     );
     return;
   }
@@ -758,12 +793,7 @@ async function handleWebhookUpdate(update, env) {
     chatId,
     'Щоб спланувати поїздку, відкрийте мінідодаток кнопкою нижче. Активні нагадування — /reminders, повідомити про помилку — /bug.',
     {
-      reply_markup: {
-        inline_keyboard: [
-          [{ text: '🚇 Відкрити «Вчасно»', web_app: { url: MINI_APP_URL } }],
-          [{ text: '🐞 Повідомити про помилку', callback_data: 'bug_start' }],
-        ],
-      },
+      reply_markup: mainReplyKeyboard(isAdmin),
     }
   );
 }
