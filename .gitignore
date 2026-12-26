@@ -9,3 +9,5 @@ dist
 tsconfig.tsbuildinfo
 
 design-assets
+
+test-results
