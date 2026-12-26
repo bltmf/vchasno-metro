@@ -47,9 +47,10 @@ export class ReminderQueue extends DurableObject {
   }
 
   async remove(id, chatId) {
-    const existed = this.sql
-      .exec('SELECT 1 AS ok FROM reminders WHERE id = ? AND chat_id = ?', id, chatId)
-      .toArray().length > 0;
+    const existed =
+      this.sql
+        .exec('SELECT 1 AS ok FROM reminders WHERE id = ? AND chat_id = ?', id, chatId)
+        .toArray().length > 0;
     this.sql.exec('DELETE FROM reminders WHERE id = ? AND chat_id = ?', id, chatId);
     await this.scheduleNext();
     return existed;
@@ -58,12 +59,25 @@ export class ReminderQueue extends DurableObject {
   listForChat(chatId) {
     const now = Date.now();
     const rows = this.sql
-      .exec('SELECT payload FROM reminders WHERE chat_id = ? ORDER BY next_at ASC', chatId)
+      .exec('SELECT id, payload FROM reminders WHERE chat_id = ? ORDER BY next_at ASC', chatId)
       .toArray();
     const result = [];
-    for (const { payload } of rows) {
-      const rec = JSON.parse(payload);
-      if (rec.anchorAtMs > now) result.push(rec);
+    for (const { id, payload } of rows) {
+      try {
+        const rec = JSON.parse(payload);
+        if (
+          !Number.isFinite(rec.mainAtMs) ||
+          !Number.isFinite(rec.anchorAtMs) ||
+          Math.abs(rec.mainAtMs) > 8.64e15 ||
+          Math.abs(rec.anchorAtMs) > 8.64e15
+        ) {
+          this.delete(id);
+          continue;
+        }
+        if (rec.anchorAtMs > now) result.push(rec);
+      } catch {
+        this.delete(id);
+      }
     }
     return result;
   }
@@ -97,25 +111,36 @@ export class ReminderQueue extends DurableObject {
 
   async scheduleNext() {
     const { next } = this.sql.exec('SELECT MIN(next_at) AS next FROM reminders').one();
-    if (next === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(Math.max(next, Date.now()));
+    if (next === null) {
+      await this.ctx.storage.deleteAlarm();
+      return;
+    }
+    const clamped = Number.isFinite(next) ? Math.min(Math.max(next, Date.now()), 8.64e15) : Date.now() + 1000;
+    await this.ctx.storage.setAlarm(clamped);
   }
 
   async alarm() {
     const due = this.sql
       .exec(
-        'SELECT payload FROM reminders WHERE next_at <= ? ORDER BY next_at LIMIT ?',
+        'SELECT id, payload FROM reminders WHERE next_at <= ? ORDER BY next_at LIMIT ?',
         Date.now(),
         BATCH_SIZE
       )
       .toArray();
-    for (const { payload } of due) await this.deliver(JSON.parse(payload));
+    for (const { id, payload } of due) {
+      try {
+        await this.deliver(JSON.parse(payload));
+      } catch (err) {
+        console.error('Dropping corrupted reminder record:', id, err);
+        this.delete(id);
+      }
+    }
     await this.scheduleNext();
   }
 
   async deliver(record) {
     const now = Date.now();
-    if (now >= record.anchorAtMs) {
+    if (!Number.isFinite(record.anchorAtMs) || !Number.isFinite(record.mainAtMs) || now >= record.anchorAtMs) {
       this.delete(record.id);
       return;
     }

@@ -2,8 +2,9 @@
  * Cloudflare Worker for @vchasno_khmetro_bot:
  *  - POST /api/reminders        -> schedule single or double (+5 min) trip reminders (max 5/user)
  *  - POST /api/reminders/cancel -> cancel a scheduled reminder
+ *  - POST /api/reminders/list   -> list active reminders for the authenticated user
  *  - POST /webhook              -> Telegram bot webhook:
- *      - /start, /reminders, /bug (albums + 60s cooldown + ban check), /cancel
+ *      - /start, /reminders, /bug (all media + albums + 60s cooldown + ban check), /cancel
  *      - inline cancel under reminder confirmations & list
  *      - admin Reply-to-report forwarding (text & media), /reply, /ban, /unban, /banned, /stats, /broadcast, /test
  *  - ReminderQueue              -> Durable Object (SQLite Free) delivering due reminders by alarm
@@ -21,6 +22,8 @@ import { escapeHtml, sendTelegramMessage, tgApi } from './telegram.js';
 export { ReminderQueue };
 
 const MINI_APP_URL = 'https://bltmf.github.io/vchasno-metro/';
+const BOT_DIRECT_APP_URL = 'https://t.me/vchasno_khmetro_bot?startapp';
+const BOT_PRIVATE_URL = 'https://t.me/vchasno_khmetro_bot';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -34,6 +37,17 @@ const MAX_BROADCAST_BATCH = 40;
 const MAX_TG_TEXT_LEN = 3900;
 const BUG_COOLDOWN_SEC = 60;
 const BUG_MSG_MAP_TTL_SEC = 30 * 24 * 60 * 60; // 30 days for admin Reply mapping
+const MAX_REMINDER_HORIZON_MS = 400 * 24 * 60 * 60 * 1000; // ~13 months
+const MAX_LEAD_MIN = 120;
+const MAX_NAME_LEN = 120;
+const MAX_CLOCK_LEN = 20;
+
+const BTN_OPEN_APP = '🚇 Відкрити «Вчасно»';
+const BTN_REMINDERS = '🔔 Нагадування';
+const BTN_BUG = '🐞 Повідомити про помилку';
+const BTN_CANCEL = '❌ Скасувати';
+const BTN_ADMIN_STATS = '📊 Статистика';
+const BTN_ADMIN_BANNED = '🚫 Заблоковані';
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -46,8 +60,57 @@ function getQueue(env) {
   return env.REMINDER_QUEUE.get(env.REMINDER_QUEUE.idFromName('main'));
 }
 
+async function safeKvPut(env, key, value, options) {
+  try {
+    await env.REMINDERS_KV.put(key, value, options);
+    return true;
+  } catch (err) {
+    console.error(`KV put failed (${key}):`, err);
+    return false;
+  }
+}
+
+async function safeKvDelete(env, key) {
+  try {
+    await env.REMINDERS_KV.delete(key);
+    return true;
+  } catch (err) {
+    console.error(`KV delete failed (${key}):`, err);
+    return false;
+  }
+}
+
+async function safeKvGet(env, key, type) {
+  try {
+    return type ? await env.REMINDERS_KV.get(key, type) : await env.REMINDERS_KV.get(key);
+  } catch (err) {
+    console.error(`KV get failed (${key}):`, err);
+    return null;
+  }
+}
+
+function hasMediaAttachment(msg) {
+  return Boolean(
+    msg?.photo ||
+      msg?.document ||
+      msg?.video ||
+      msg?.voice ||
+      msg?.animation ||
+      msg?.audio ||
+      msg?.video_note ||
+      msg?.sticker
+  );
+}
+
+/** Parses `/cmd@botname rest` -> `{ cmd: '/cmd', arg: 'rest' }` or `{ cmd: '', arg: '' }`. */
+function parseSlashCommand(text) {
+  const m = text.match(/^(\/[a-zA-Z0-9_]+)(?:@[a-zA-Z0-9_]+)?(?:\s+([\s\S]*))?$/);
+  if (!m) return { cmd: '', arg: '' };
+  return { cmd: m[1].toLowerCase(), arg: (m[2] || '').trim() };
+}
+
 async function verifyTelegramInitData(initData, botToken) {
-  if (!initData || !botToken) return null;
+  if (typeof initData !== 'string' || !initData || !botToken) return null;
   const params = new URLSearchParams(initData);
   const hash = params.get('hash');
   if (!hash) return null;
@@ -112,13 +175,9 @@ async function trackUser(env, from) {
     lastName: from.last_name || '',
     seenAt: Date.now(),
   };
-  try {
-    const known = await env.REMINDERS_KV.get(key, 'json');
-    if (known && rec.seenAt - known.seenAt < USER_REFRESH_MS) return;
-    await env.REMINDERS_KV.put(key, JSON.stringify(rec));
-  } catch (err) {
-    console.error('trackUser failed:', err);
-  }
+  const known = await safeKvGet(env, key, 'json');
+  if (known && rec.seenAt - known.seenAt < USER_REFRESH_MS) return;
+  await safeKvPut(env, key, JSON.stringify(rec));
 }
 
 async function listAllKeys(kv, prefix) {
@@ -151,38 +210,30 @@ function splitEscapedChunks(rawText, maxLen) {
 
 async function rememberAdminBugMsg(env, adminMsgId, userId) {
   if (!adminMsgId || !userId) return;
-  try {
-    await env.REMINDERS_KV.put(`bugmsg:${adminMsgId}`, String(userId), {
-      expirationTtl: BUG_MSG_MAP_TTL_SEC,
-    });
-  } catch (err) {
-    console.error('rememberAdminBugMsg failed:', err);
-  }
+  await safeKvPut(env, `bugmsg:${adminMsgId}`, String(userId), {
+    expirationTtl: BUG_MSG_MAP_TTL_SEC,
+  });
 }
 
 async function isBugBanned(env, userId) {
-  try {
-    return Boolean(await env.REMINDERS_KV.get(`bugban:${userId}`));
-  } catch {
-    return false;
-  }
+  return Boolean(await safeKvGet(env, `bugban:${userId}`));
 }
 
 async function banUserFromBugs(env, userId, meta = {}) {
-  const existingUser = await env.REMINDERS_KV.get(`user:${userId}`, 'json').catch(() => null);
+  const existingUser = await safeKvGet(env, `user:${userId}`, 'json');
   const record = {
     id: String(userId),
     username: meta.username ?? existingUser?.username ?? null,
     firstName: meta.firstName ?? existingUser?.firstName ?? '',
     bannedAt: Date.now(),
   };
-  await env.REMINDERS_KV.put(`bugban:${userId}`, JSON.stringify(record));
-  await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+  await safeKvPut(env, `bugban:${userId}`, JSON.stringify(record));
+  await safeKvDelete(env, `bugstate:${userId}`);
   return record;
 }
 
 async function unbanUserFromBugs(env, userId) {
-  await env.REMINDERS_KV.delete(`bugban:${userId}`);
+  await safeKvDelete(env, `bugban:${userId}`);
 }
 
 async function checkBugEligibility(env, chatId, userId, isAdmin) {
@@ -197,7 +248,7 @@ async function checkBugEligibility(env, chatId, userId, isAdmin) {
     return false;
   }
 
-  const cooldown = await env.REMINDERS_KV.get(`bugcool:${userId}`).catch(() => null);
+  const cooldown = await safeKvGet(env, `bugcool:${userId}`);
   if (cooldown) {
     await sendTelegramMessage(
       env.BOT_TOKEN,
@@ -212,11 +263,7 @@ async function checkBugEligibility(env, chatId, userId, isAdmin) {
 
 async function setBugCooldown(env, userId, isAdmin) {
   if (isAdmin) return;
-  try {
-    await env.REMINDERS_KV.put(`bugcool:${userId}`, '1', { expirationTtl: BUG_COOLDOWN_SEC });
-  } catch {
-    // Best effort
-  }
+  await safeKvPut(env, `bugcool:${userId}`, '1', { expirationTtl: BUG_COOLDOWN_SEC });
 }
 
 function bugAdminMarkup(userId, banned = false) {
@@ -265,7 +312,7 @@ async function forwardBugReportToAdmin(env, adminId, msg, bodyText) {
     await rememberAdminBugMsg(env, partRes.result?.message_id, userId);
   }
 
-  if (msg.photo || msg.document || msg.video || msg.voice || msg.animation) {
+  if (hasMediaAttachment(msg)) {
     const copyRes = await tgApi(env.BOT_TOKEN, 'copyMessage', {
       chat_id: adminId,
       from_chat_id: msg.chat.id,
@@ -278,16 +325,14 @@ async function forwardBugReportToAdmin(env, adminId, msg, bodyText) {
   return true;
 }
 
-const BTN_OPEN_APP = '🚇 Відкрити «Вчасно»';
-const BTN_REMINDERS = '🔔 Нагадування';
-const BTN_BUG = '🐞 Повідомити про помилку';
-const BTN_CANCEL = '❌ Скасувати';
-const BTN_ADMIN_STATS = '📊 Статистика';
-const BTN_ADMIN_BANNED = '🚫 Заблоковані';
-
+/**
+ * Persistent reply keyboard under the input bar.
+ * Note: deliberately does NOT use `web_app` button here because Telegram passes empty `initData`
+ * for reply-keyboard Web Apps — tapping BTN_OPEN_APP sends an inline `web_app` button instead.
+ */
 function mainReplyKeyboard(isAdmin = false) {
   const keyboard = [
-    [{ text: BTN_OPEN_APP, web_app: { url: MINI_APP_URL } }],
+    [{ text: BTN_OPEN_APP }],
     [{ text: BTN_REMINDERS }, { text: BTN_BUG }],
   ];
   if (isAdmin) {
@@ -310,11 +355,20 @@ function cancelReplyKeyboard() {
 
 async function startBugFlow(env, chatId, userId, isAdmin) {
   if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
-  await env.REMINDERS_KV.put(`bugstate:${userId}`, 'awaiting', { expirationTtl: 900 });
+  const stored = await safeKvPut(env, `bugstate:${userId}`, 'awaiting', { expirationTtl: 900 });
+  if (!stored) {
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      chatId,
+      `🐞 Щоб повідомити про помилку, надішліть її одним повідомленням у форматі:\n<code>/bug опис проблеми</code>`,
+      { reply_markup: mainReplyKeyboard(isAdmin) }
+    );
+    return;
+  }
   await sendTelegramMessage(
     env.BOT_TOKEN,
     chatId,
-    `🐞 <b>Повідомити про помилку або ідею</b>\n\nОпишіть проблему одним повідомленням (можна прикріпити один або кілька скриншотів).\nЩоб скасувати — натисніть «${BTN_CANCEL}» або /cancel.`,
+    `🐞 <b>Повідомити про помилку або ідею</b>\n\nОпишіть проблему одним повідомленням (можна прикріпити фото, альбом або інше вкладення).\nЩоб скасувати — натисніть «${BTN_CANCEL}» або /cancel.`,
     {
       reply_markup: cancelReplyKeyboard(),
     }
@@ -327,7 +381,7 @@ async function sendRemindersOverview(env, chatId, userId) {
   const keyboard =
     buttons.length > 0
       ? buttons
-      : [[{ text: '🚇 Відкрити «Вчасно»', web_app: { url: MINI_APP_URL } }]];
+      : [[{ text: BTN_OPEN_APP, web_app: { url: MINI_APP_URL } }]];
   await sendTelegramMessage(env.BOT_TOKEN, chatId, text, {
     reply_markup: { inline_keyboard: keyboard },
   });
@@ -381,7 +435,7 @@ async function handleCallbackQuery(cq, env, adminId) {
       const keyboard =
         buttons.length > 0
           ? buttons
-          : [[{ text: '🚇 Відкрити «Вчасно»', web_app: { url: MINI_APP_URL } }]];
+          : [[{ text: BTN_OPEN_APP, web_app: { url: MINI_APP_URL } }]];
       await tgApi(env.BOT_TOKEN, 'editMessageText', {
         chat_id: chatId,
         message_id: msgId,
@@ -433,7 +487,7 @@ async function handleCallbackQuery(cq, env, adminId) {
   if (data === 'bug_start') {
     await startBugFlow(env, chatId, userId, isAdmin);
   } else if (data === 'bug_cancel') {
-    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+    await safeKvDelete(env, `bugstate:${userId}`);
     await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Скасовано.', {
       reply_markup: mainReplyKeyboard(isAdmin),
     });
@@ -444,12 +498,12 @@ async function handleAdminReplyMessage(msg, env) {
   const replyToId = msg.reply_to_message?.message_id;
   if (!replyToId) return false;
 
-  const targetId = await env.REMINDERS_KV.get(`bugmsg:${replyToId}`).catch(() => null);
+  const targetId = await safeKvGet(env, `bugmsg:${replyToId}`);
   if (!targetId) return false;
 
   const text = (msg.text || '').trim();
 
-  // Allow admin to reply `/ban` or `/unban` directly on a bug report!
+  // Allow admin to reply `/ban` or `/unban` directly on a bug report
   if (text === '/ban') {
     await banUserFromBugs(env, targetId);
     await sendTelegramMessage(
@@ -471,7 +525,7 @@ async function handleAdminReplyMessage(msg, env) {
 
   // Forward admin's text or media reply back to the bug reporter
   let res;
-  if (msg.photo || msg.document || msg.video || msg.voice || msg.animation) {
+  if (hasMediaAttachment(msg)) {
     const captionPrefix = '💬 <b>Відповідь від автора «Вчасно»:</b>';
     const extraCaption = msg.caption ? `\n\n${escapeHtml(msg.caption)}` : '';
     const hdrRes = await sendTelegramMessage(
@@ -520,24 +574,70 @@ async function handleWebhookUpdate(update, env) {
 
   const chatId = msg.chat.id;
   const userId = msg.from.id;
-  const isAdmin = adminId && String(userId) === adminId;
-  const text = (msg.text || '').trim();
+  const isPrivate = !msg.chat.type || msg.chat.type === 'private';
+  const isAdmin = isPrivate && Boolean(adminId && String(userId) === adminId);
+  const rawText = (msg.text || msg.caption || '').trim();
+  const { cmd, arg } = parseSlashCommand(rawText);
 
   await trackUser(env, msg.from);
 
-  // 0. Admin Reply directly on a forwarded bug report (works for text, screenshots, /ban, /unban)
+  // Group / supergroup chats: never expose private reminders or use private-only web_app buttons
+  if (!isPrivate) {
+    if (cmd === '/start') {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        `🚇 <b>Вчасно · Метро Харків</b>\n\nПлануйте поїздки за актуальним розкладом та ставте нагадування у приватному чаті з ботом.`,
+        {
+          reply_markup: {
+            inline_keyboard: [[{ text: BTN_OPEN_APP, url: BOT_DIRECT_APP_URL }]],
+          },
+        }
+      );
+      return;
+    }
+    if (cmd === '/reminders') {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        '🔒 Особисті нагадування доступні лише в приватному чаті з ботом.',
+        {
+          reply_markup: {
+            inline_keyboard: [[{ text: '💬 Перейти до бота', url: BOT_PRIVATE_URL }]],
+          },
+        }
+      );
+      return;
+    }
+    if (cmd === '/bug') {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        '🐞 Щоб повідомити про помилку, напишіть у приватний чат з ботом.',
+        {
+          reply_markup: {
+            inline_keyboard: [[{ text: '💬 Написати боту', url: BOT_PRIVATE_URL }]],
+          },
+        }
+      );
+      return;
+    }
+    return;
+  }
+
+  // 0. Admin Reply directly on a forwarded bug report (works for text, media, /ban, /unban)
   if (isAdmin && msg.reply_to_message) {
     const handled = await handleAdminReplyMessage(msg, env);
     if (handled) return;
   }
 
   // 1. /start
-  if (text === '/start' || text.startsWith('/start ')) {
-    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+  if (cmd === '/start') {
+    await safeKvDelete(env, `bugstate:${userId}`);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `🚇 <b>Вчасно · Метро Харків</b>\n\nПлануйте поїздки за актуальним розкладом, дивіться рух поїздів на схемі та ставте нагадування перед виходом.\n\nКористуйтеся кнопками нижче або командами: /reminders · /bug.`,
+      `🚇 <b>Вчасно · Метро Харків</b>\n\nПлануйте поїздки за актуальним розкладом, дивіться рух поїздів на схемі та ставте нагадування перед виходом.\n\nКористуйтеся кнопками нижче або кнопкою меню зліва від поля вводу.`,
       {
         reply_markup: mainReplyKeyboard(isAdmin),
       }
@@ -545,17 +645,33 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
+  // 1b. Reply-keyboard "Open App" button -> sends an inline web_app button (which always carries valid initData)
+  if (rawText === BTN_OPEN_APP) {
+    await safeKvDelete(env, `bugstate:${userId}`);
+    await sendTelegramMessage(
+      env.BOT_TOKEN,
+      chatId,
+      'Натисніть кнопку нижче, щоб відкрити планувальник:',
+      {
+        reply_markup: {
+          inline_keyboard: [[{ text: BTN_OPEN_APP, web_app: { url: MINI_APP_URL } }]],
+        },
+      }
+    );
+    return;
+  }
+
   // 2. /reminders (or reply keyboard button) — list & cancel active reminders in chat
-  if (text === '/reminders' || text.startsWith('/reminders@') || text === BTN_REMINDERS) {
-    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+  if (cmd === '/reminders' || rawText === BTN_REMINDERS) {
+    await safeKvDelete(env, `bugstate:${userId}`);
     await sendRemindersOverview(env, chatId, userId);
     return;
   }
 
   // 3. /cancel (or reply keyboard button)
-  if (text === '/cancel' || text === BTN_CANCEL) {
-    const hadState = await env.REMINDERS_KV.get(`bugstate:${userId}`);
-    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+  if (cmd === '/cancel' || rawText === BTN_CANCEL) {
+    const hadState = await safeKvGet(env, `bugstate:${userId}`);
+    await safeKvDelete(env, `bugstate:${userId}`);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
@@ -565,15 +681,16 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  // 4. /bug (supports `/bug`, `/bug опис помилки одразу`, or reply keyboard button)
-  if (text === '/bug' || text.startsWith('/bug ') || text === BTN_BUG) {
-    const inlineReport = text === BTN_BUG ? '' : text.slice(4).trim();
-    if (!inlineReport) {
+  // 4. /bug (supports `/bug`, `/bug опис`, photo/media with caption `/bug опис`, or reply button)
+  if (cmd === '/bug' || rawText === BTN_BUG) {
+    const inlineReport = rawText === BTN_BUG ? '' : arg;
+    const hasInlineMedia = hasMediaAttachment(msg);
+    if (!inlineReport && !hasInlineMedia) {
       await startBugFlow(env, chatId, userId, isAdmin);
       return;
     }
     if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
-    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+    await safeKvDelete(env, `bugstate:${userId}`);
     const delivered = await forwardBugReportToAdmin(env, adminId, msg, inlineReport);
     if (delivered) await setBugCooldown(env, userId, isAdmin);
     await sendTelegramMessage(
@@ -588,14 +705,14 @@ async function handleWebhookUpdate(update, env) {
   }
 
   // 5. Admin commands
-  if (isAdmin && text.startsWith('/test')) {
-    const body = text.slice(5).trim() || 'Тестове повідомлення від @vchasno_khmetro_bot ✅';
+  if (isAdmin && cmd === '/test') {
+    const body = arg || 'Тестове повідомлення від @vchasno_khmetro_bot ✅';
     await sendTelegramMessage(env.BOT_TOKEN, chatId, body);
     return;
   }
 
-  if (isAdmin && text.startsWith('/reply ')) {
-    const m = text.match(/^\/reply\s+(\d+)\s+([\s\S]+)$/);
+  if (isAdmin && cmd === '/reply') {
+    const m = arg.match(/^(\d+)\s+([\s\S]+)$/);
     if (!m) {
       await sendTelegramMessage(
         env.BOT_TOKEN,
@@ -621,9 +738,8 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  if (isAdmin && text.startsWith('/ban')) {
-    const targetId = text.slice(4).trim();
-    if (!/^\d+$/.test(targetId)) {
+  if (isAdmin && cmd === '/ban') {
+    if (!/^\d+$/.test(arg)) {
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
@@ -631,18 +747,17 @@ async function handleWebhookUpdate(update, env) {
       );
       return;
     }
-    await banUserFromBugs(env, targetId);
+    await banUserFromBugs(env, arg);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `🚫 Користувача <code>${targetId}</code> заблоковано для баг-репортів.`
+      `🚫 Користувача <code>${arg}</code> заблоковано для баг-репортів.`
     );
     return;
   }
 
-  if (isAdmin && text.startsWith('/unban')) {
-    const targetId = text.slice(6).trim();
-    if (!/^\d+$/.test(targetId)) {
+  if (isAdmin && cmd === '/unban') {
+    if (!/^\d+$/.test(arg)) {
       await sendTelegramMessage(
         env.BOT_TOKEN,
         chatId,
@@ -650,16 +765,16 @@ async function handleWebhookUpdate(update, env) {
       );
       return;
     }
-    await unbanUserFromBugs(env, targetId);
+    await unbanUserFromBugs(env, arg);
     await sendTelegramMessage(
       env.BOT_TOKEN,
       chatId,
-      `✅ Користувача <code>${targetId}</code> розблоковано для баг-репортів.`
+      `✅ Користувача <code>${arg}</code> розблоковано для баг-репортів.`
     );
     return;
   }
 
-  if (isAdmin && (text === '/banned' || text === BTN_ADMIN_BANNED)) {
+  if (isAdmin && (cmd === '/banned' || rawText === BTN_ADMIN_BANNED)) {
     const banKeys = await listAllKeys(env.REMINDERS_KV, 'bugban:');
     if (banKeys.length === 0) {
       await sendTelegramMessage(env.BOT_TOKEN, chatId, 'Список заблокованих порожній.', {
@@ -670,7 +785,7 @@ async function handleWebhookUpdate(update, env) {
     const lines = [`🚫 <b>Заблоковані на /bug (${banKeys.length}):</b>`];
     for (const k of banKeys.slice(0, 40)) {
       const uid = k.name.slice(7);
-      const rec = await env.REMINDERS_KV.get(k.name, 'json').catch(() => null);
+      const rec = await safeKvGet(env, k.name, 'json');
       const tag = rec?.username ? ` (@${escapeHtml(rec.username)})` : '';
       lines.push(`• <code>${uid}</code>${tag} — <code>/unban ${uid}</code>`);
     }
@@ -680,7 +795,7 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  if (isAdmin && (text === '/stats' || text === BTN_ADMIN_STATS)) {
+  if (isAdmin && (cmd === '/stats' || rawText === BTN_ADMIN_STATS)) {
     const [users, bans, queued] = await Promise.all([
       listAllKeys(env.REMINDERS_KV, 'user:'),
       listAllKeys(env.REMINDERS_KV, 'bugban:'),
@@ -695,8 +810,8 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  if (isAdmin && text.startsWith('/broadcast ')) {
-    let raw = text.slice(11).trim();
+  if (isAdmin && cmd === '/broadcast') {
+    let raw = arg;
     let offset = 0;
     const offsetMatch = raw.match(/^--offset=(\d+)\s+([\s\S]+)$/);
     if (offsetMatch) {
@@ -729,8 +844,8 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  // 6. User submitting a bug report (supports text, photos, multi-photo albums atomically, screenshots, videos, docs)
-  const bugState = await env.REMINDERS_KV.get(`bugstate:${userId}`);
+  // 6. User submitting a bug report (supports text, all media types & multi-photo albums atomically)
+  const bugState = await safeKvGet(env, `bugstate:${userId}`);
   const isAwaiting = bugState === 'awaiting';
 
   if (msg.media_group_id) {
@@ -752,7 +867,7 @@ async function handleWebhookUpdate(update, env) {
       return;
     }
     if (groupStatus === 'first') {
-      await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+      await safeKvDelete(env, `bugstate:${userId}`);
       if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
       const bodyText = msg.text || msg.caption || '';
       const delivered = await forwardBugReportToAdmin(env, adminId, msg, bodyText);
@@ -770,10 +885,20 @@ async function handleWebhookUpdate(update, env) {
   }
 
   if (isAwaiting) {
-    await env.REMINDERS_KV.delete(`bugstate:${userId}`);
+    await safeKvDelete(env, `bugstate:${userId}`);
     if (!(await checkBugEligibility(env, chatId, userId, isAdmin))) return;
 
     const bodyText = msg.text || msg.caption || '';
+    if (!bodyText && !hasMediaAttachment(msg)) {
+      await sendTelegramMessage(
+        env.BOT_TOKEN,
+        chatId,
+        '⚠️ Цей тип повідомлення не підтримується. Надішліть текст, фото, відео або документ через /bug.',
+        { reply_markup: mainReplyKeyboard(isAdmin) }
+      );
+      return;
+    }
+
     const delivered = await forwardBugReportToAdmin(env, adminId, msg, bodyText);
     if (delivered) await setBugCooldown(env, userId, isAdmin);
     await sendTelegramMessage(
@@ -787,7 +912,7 @@ async function handleWebhookUpdate(update, env) {
     return;
   }
 
-  // Fallback for random messages in chat
+  // Fallback for random messages in private chat
   await sendTelegramMessage(
     env.BOT_TOKEN,
     chatId,
@@ -801,29 +926,58 @@ async function handleWebhookUpdate(update, env) {
 async function createReminder(body, user, env) {
   const now = Date.now();
   const mainAtMs = Number(body.mainAtMs);
-  const firstAtMs = Number(body.firstAtMs);
-  if (!Number.isFinite(mainAtMs) || mainAtMs < now - 30_000) {
+  if (!Number.isFinite(mainAtMs) || mainAtMs > now + MAX_REMINDER_HORIZON_MS) {
+    return jsonResponse(400, { ok: false, error: 'invalid_input' });
+  }
+  if (mainAtMs < now - 30_000) {
     return jsonResponse(400, { ok: false, error: 'in_past' });
   }
 
-  const fromName = String(body.fromName || '');
-  const toName = String(body.toName || '');
-  const leadMin = Number(body.leadMin) || 15;
-  const anchorAtMs = mainAtMs + leadMin * 60_000;
+  const rawLead = body.leadMin === undefined || body.leadMin === null ? 15 : Number(body.leadMin);
+  if (!Number.isInteger(rawLead) || rawLead < 1 || rawLead > MAX_LEAD_MIN) {
+    return jsonResponse(400, { ok: false, error: 'invalid_input' });
+  }
+  const leadMin = rawLead;
+
+  const fromName = String(body.fromName || '').trim();
+  const toName = String(body.toName || '').trim();
+  const boardStation = String(body.boardStation || fromName).trim();
+  const boardTime = String(body.boardTime || '').trim();
+  const arriveTime = String(body.arriveTime || '').trim();
+
+  if (
+    fromName.length > MAX_NAME_LEN ||
+    toName.length > MAX_NAME_LEN ||
+    boardStation.length > MAX_NAME_LEN ||
+    boardTime.length > MAX_CLOCK_LEN ||
+    arriveTime.length > MAX_CLOCK_LEN
+  ) {
+    return jsonResponse(400, { ok: false, error: 'invalid_input' });
+  }
+
+  const firstAtMsRaw =
+    body.firstAtMs === null || body.firstAtMs === undefined ? null : Number(body.firstAtMs);
+  const firstAtMs =
+    firstAtMsRaw !== null && Number.isFinite(firstAtMsRaw) && firstAtMsRaw > now && firstAtMsRaw < mainAtMs
+      ? Math.round(firstAtMsRaw)
+      : null;
+
+  const roundedMainAtMs = Math.round(mainAtMs);
+  const anchorAtMs = roundedMainAtMs + leadMin * 60_000;
   const record = {
     id: crypto.randomUUID(),
     chatId: user.id,
     tripKey: `${fromName}|${toName}|${anchorAtMs}`,
     fromName,
     toName,
-    boardStation: String(body.boardStation || fromName),
-    boardTime: String(body.boardTime || ''),
-    arriveTime: String(body.arriveTime || ''),
+    boardStation,
+    boardTime,
+    arriveTime,
     lobbyCloses: Boolean(body.lobbyCloses),
     leadMin,
     anchorAtMs,
-    firstAtMs: firstAtMs > now && firstAtMs < mainAtMs ? firstAtMs : null,
-    mainAtMs,
+    firstAtMs,
+    mainAtMs: roundedMainAtMs,
   };
 
   const queue = getQueue(env);
@@ -846,14 +1000,28 @@ async function createReminder(body, user, env) {
 }
 
 async function handleReminderApi(request, env, action) {
+  let body;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return jsonResponse(400, { ok: false, error: 'invalid_json' });
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return jsonResponse(400, { ok: false, error: 'invalid_json' });
+  }
+
+  try {
     const user = await verifyTelegramInitData(body.initData, env.BOT_TOKEN);
     if (!user?.id) return jsonResponse(401, { ok: false, error: 'invalid_init_data' });
 
     if (action === 'cancel') {
       await getQueue(env).remove(String(body.id || ''), user.id);
       return jsonResponse(200, { ok: true });
+    }
+
+    if (action === 'list') {
+      const reminders = await getQueue(env).listForChat(user.id);
+      return jsonResponse(200, { ok: true, reminders });
     }
 
     await trackUser(env, user);
@@ -872,10 +1040,10 @@ export default {
 
     const url = new URL(request.url);
 
-    // Telegram Bot Webhook endpoint
+    // Telegram Bot Webhook endpoint (fail-closed if WEBHOOK_SECRET is missing)
     if (request.method === 'POST' && url.pathname === '/webhook') {
       const secretHeader = request.headers.get('X-Telegram-Bot-Api-Secret-Token');
-      if (env.WEBHOOK_SECRET && secretHeader !== env.WEBHOOK_SECRET) {
+      if (!env.WEBHOOK_SECRET || secretHeader !== env.WEBHOOK_SECRET) {
         return new Response('Forbidden', { status: 403 });
       }
       try {
@@ -892,6 +1060,9 @@ export default {
     }
     if (request.method === 'POST' && url.pathname === '/api/reminders/cancel') {
       return handleReminderApi(request, env, 'cancel');
+    }
+    if (request.method === 'POST' && url.pathname === '/api/reminders/list') {
+      return handleReminderApi(request, env, 'list');
     }
 
     return new Response('Vchasno Reminder Worker', { status: 200, headers: CORS_HEADERS });

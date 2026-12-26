@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, type PanInfo } from 'motion/react';
 import { ArrowUpDown, Bell, BellRing, RotateCcw, Share2, Sparkles } from 'lucide-react';
 import type { DayType, ScheduleData, Station, TimeMode } from '../types';
-import { loadReminders, saveReminders, type ActiveReminder } from '../lib/reminders';
+import {
+  fetchServerReminderIds,
+  loadReminders,
+  saveReminders,
+  type ActiveReminder,
+} from '../lib/reminders';
 import { calculateTrips, findHubWalk, formatMin, getEdgeWalks } from '../lib/router';
 import { getTg, hapticImpact, hapticSelect } from '../lib/telegram';
 import { DateSelector, TimeModeCard } from './DateTimeBlock';
@@ -66,6 +71,21 @@ export function PlanTab({
   const [reminders, setReminders] = useState<ActiveReminder[]>(loadReminders);
 
   useEffect(() => saveReminders(reminders), [reminders]);
+
+  // Sync with worker on mount so reminders cancelled in Telegram chat disappear in the Mini App
+  useEffect(() => {
+    let active = true;
+    fetchServerReminderIds().then((liveIds) => {
+      if (!active || !liveIds) return;
+      setReminders((prev) => {
+        const filtered = prev.filter((r) => liveIds.has(r.id));
+        return filtered.length === prev.length ? prev : filtered;
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const stationMap = useMemo(() => {
     const m = new Map<string, Station>();

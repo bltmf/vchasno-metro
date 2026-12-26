@@ -179,8 +179,24 @@ export function hapticImpact(style: 'light' | 'medium' = 'light'): void {
   }
 }
 
+function safeLocalGet(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeLocalSet(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage may be blocked by browser privacy settings
+  }
+}
+
 export async function storageGet(key: string): Promise<string | null> {
-  const local = localStorage.getItem(key);
+  const local = safeLocalGet(key);
   const cloud = getTg()?.CloudStorage;
   if (!cloud || !getTg()?.initData) return local;
 
@@ -190,7 +206,7 @@ export async function storageGet(key: string): Promise<string | null> {
         if (err || val === undefined || val === '') {
           resolve(local);
         } else {
-          localStorage.setItem(key, val);
+          safeLocalSet(key, val);
           resolve(val);
         }
       });
@@ -201,7 +217,7 @@ export async function storageGet(key: string): Promise<string | null> {
 }
 
 export function storageSet(key: string, value: string): void {
-  localStorage.setItem(key, value);
+  safeLocalSet(key, value);
   const cloud = getTg()?.CloudStorage;
   if (!cloud || !getTg()?.initData) return;
   try {

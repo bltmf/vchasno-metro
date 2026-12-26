@@ -1169,9 +1169,10 @@ input {
 .alt-tab {
   position: relative;
   z-index: 1;
+  min-width: 0;
   background: transparent;
   border-radius: 12px;
-  padding: 9px 6px;
+  padding: 9px 4px;
   text-align: center;
   cursor: pointer;
   color: var(--text-secondary);
@@ -1183,8 +1184,11 @@ input {
 }
 
 .alt-tab-label {
-  font-size: 13px;
+  font-size: clamp(11px, 3.4vw, 13px);
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .swipe-stage {
